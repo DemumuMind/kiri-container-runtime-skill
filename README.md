@@ -14,6 +14,7 @@ The skill does not hardcode a release version or documentation URLs as truth. On
 - **Safe operations:** explicit engine selection, context checks, smoke containers, token-free diagnostics and honest failure modes.
 - **Agent-ready:** one `kiri_brief.py` call returns stage, risks, next actions and verification; `SKILL.md` is a strict operating contract.
 - **Declarative adoption:** `templates/project-adoption.yaml` plus `scripts/kiri_apply.py` cover greenfield, adding Kiri to an existing project, and migration with no hardcoded project assumptions.
+- **DevOps/infrastructure layer:** host baseline, reverse proxy, TLS, backups, observability, rollout and rollback, incident runbooks.
 - **Stage-aware:** install, upgrade, stopped engine, broken context, CI, incident, migration, live workload, idle and greenfield all have their own playbook.
 
 ## Install
@@ -81,6 +82,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `references/adoption.md` | How agents use the YAML contract on real projects |
 | `references/failures.md` | Symptom → check → fix → verify matrix |
 | `references/integrations.md` | CI, SDKs, systemd, builds, multi-project hosts, public exposure |
+| `references/devops.md` | DevOps/infrastructure runbook: host, deploy, backup, observe, rollout, recover |
 | `references/cli.md` | Command patterns; verify against the live CLI docs |
 | `references/linux.md` | Linux socket, context, group and upgrade patterns |
 | `references/platforms.md` | Platform caveats; live docs are authoritative |
@@ -103,6 +105,22 @@ The only bootstrap value is the upstream GitHub repository identity (`KIRI_BOOTS
 
 A release bump or a new docs domain needs no skill edit. If the bootstrap itself fails, `mode` becomes `degraded`, the failed source is named, and the agent falls back to local `kiri --help` without presenting stale facts as current.
 
+## DevOps and infrastructure
+
+Kiri is a single-host runtime, not an orchestrator. The DevOps layer covers what happens around the container:
+
+| Area | What the skill provides |
+| --- | --- |
+| Host baseline | Non-root deploy user, `kiri` group scope, firewall, log rotation, disk alerts |
+| Deployment | Compose project naming, pinned tags, reverse proxy, localhost-bound ports |
+| State | Named volumes, native database dumps, off-host backups, restore tests |
+| Observability | Healthchecks, `kiri stats`, engine logs, host metrics, alert paths |
+| Delivery | CI smoke gate, immutable tags, `up -d --no-deps`, rollback tag |
+| Upgrade | Package upgrade without silent engine restart; maintenance window and verification |
+| Incident | Layer-by-layer recovery, one fix per iteration, redacted `kiri diag report` |
+
+The full runbook lives in [`references/devops.md`](references/devops.md). It explicitly marks the limits: no multi-node scheduler, no CRI backend, no GPU passthrough, no hostile-code sandbox.
+
 ## Tests
 
 ```bash
@@ -113,7 +131,7 @@ The suite simulates a future upstream with a different docs domain and a newer r
 
 ## Keywords
 
-kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, hermes agent skill.
+kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
 
 ## License
 

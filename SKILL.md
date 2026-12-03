@@ -1,13 +1,13 @@
 ---
 name: kiri-container-runtime
-description: Operate Kiri containers at any project stage.
+description: Operate Kiri at any stage across DevOps and infrastructure.
 version: 1.1.0
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [kiri, containers, docker, runtime, source-of-truth, agent-workflow]
+    tags: [kiri, containers, docker, runtime, source-of-truth, agent-workflow, devops, infrastructure, sre, platform-engineering, ci-cd, observability]
     related_skills: []
 ---
 
@@ -34,6 +34,7 @@ Don't use for Docker Desktop or OrbStack internals, general Kubernetes administr
 - Run containers, Compose stacks, builds and migrations on any project stage.
 - Fix a host where `docker` reaches the wrong engine.
 - Work in CI, on a greenfield repo, or on a host with live production workloads.
+- Bootstrap or operate a single-host deployment: reverse proxy, TLS, volumes, backups, logs, alerts, rollout and rollback.
 - Use native verbs: `kiri k8s`, `kiri machine`, `kiri share`, `kiri diag`.
 
 ## Stage map
@@ -98,6 +99,21 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 | Migration | Docker Desktop/OrbStack to Kiri | keep old engine until smoke and one workload pass |
 | Incident | failing engine or workload | `incident` stage, one fix per iteration |
 
+## DevOps and infrastructure contract
+
+Use this layer when Kiri is part of a deployed service rather than a local dev loop. The full playbook is `references/devops.md`; the short contract is:
+
+1. **Baseline the host.** Non-root deploy user, `kiri` group only for root-equivalent operators, firewall closed except intended ports, time sync, log rotation, disk alerts.
+2. **Record the deployment.** Project name, pinned image tag, Compose file, volume names, published ports, env-file location. A deploy without a rollback tag is incomplete.
+3. **Expose deliberately.** Reverse proxy in front; bind app ports to `127.0.0.1` when proxied; never expose the engine socket, admin panels or databases. `kiri share` is temporary and public.
+4. **Protect state.** Named volumes for data; native database dump plus volume backup; restore test into a scratch volume; never `compose down -v` in production.
+5. **Observe.** Healthcheck, `docker --context kiri stats --no-stream`, `kiri diag logs --errors`, host systemd/disk/memory and an external alert path. A green container is not a health claim.
+6. **Roll out and roll back.** Build immutable tags, run the CI smoke gate, `pull` + `up -d --no-deps <service>`, verify one real request, keep the previous tag ready.
+7. **Upgrade the engine in a window.** Package upgrade does not restart the engine; record a `kiri diag report`, restart deliberately, then re-run the brief and smoke test.
+8. **Recover by layer.** Host → engine → network → app → storage; one fix per iteration, then re-run the brief.
+
+Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration, GPU workloads and hostile-code sandboxing are outside its contract.
+
 ## Failure protocol
 
 1. Re-run the brief. 2. Match `references/failures.md`. 3. Read live docs if the command may have changed. 4. Apply one fix. 5. Re-run brief and smoke. 6. If still failing, capture `kiri diag report --out <path>` before deeper changes.
@@ -124,6 +140,7 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 - `references/adoption.md` — how agents use the YAML contract on real projects.
 - `references/failures.md` — symptom → check → fix → verify matrix.
 - `references/integrations.md` — CI, SDKs, systemd, builds, multi-project hosts, public exposure.
+- `references/devops.md` — DevOps/infrastructure: host baseline, deployment, backups, observability, rollout and incident.
 - `references/cli.md` — command patterns; live docs win.
 - `references/linux.md` — Linux socket, context, group and upgrade patterns.
 - `references/platforms.md` — platform caveats; live docs win.

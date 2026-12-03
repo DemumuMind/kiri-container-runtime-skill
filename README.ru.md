@@ -14,6 +14,7 @@
 - **Безопасные операции:** явный выбор движка, проверка контекста, smoke-контейнеры, диагностика без токенов и честные режимы отказов.
 - **Готов к агентам:** один вызов `kiri_brief.py` возвращает стадию, риски, следующие действия и проверки; `SKILL.md` — жёсткий контракт.
 - **Декларативная адаптация:** `templates/project-adoption.yaml` и `scripts/kiri_apply.py` покрывают новый проект, добавление Kiri в существующий и миграцию без захардкоженных путей.
+- **DevOps/инфраструктура:** базовый хост, reverse proxy, TLS, бэкапы, наблюдаемость, rollout и rollback, incident-ранбуки.
 - **Учитывает стадию:** install, upgrade, остановленный движок, сломанный контекст, CI, инцидент, миграция, живая нагрузка, простой и пустой хост — у каждого свой playbook.
 
 ## Установка
@@ -81,6 +82,7 @@ docker --context kiri compose -f templates/compose-smoke.yaml down
 | `references/adoption.md` | Как агент применяет YAML-контракт к реальным проектам |
 | `references/failures.md` | Симптом → проверка → фикс → верификация |
 | `references/integrations.md` | CI, SDK, systemd, сборки, несколько проектов, публичный доступ |
+| `references/devops.md` | DevOps/инфраструктура: хост, деплой, бэкапы, наблюдаемость, rollout, recovery |
 | `references/cli.md` | Шаблоны команд; источник — живые доки |
 | `references/linux.md` | Linux: сокет, контекст, группа, обновления |
 | `references/platforms.md` | Особенности платформ; источник — живые доки |
@@ -103,9 +105,25 @@ docker --context kiri compose -f templates/compose-smoke.yaml down
 
 Если репозиторий переехал или добавил новую версию, правки в навыке не нужны. Если недоступен сам bootstrap — режим `degraded` называет конкретный источник, и ответ опирается только на локальный `kiri --help`.
 
+## DevOps и инфраструктура
+
+Kiri — однохостовый рантайм, не оркестратор. DevOps-слой покрывает то, что вокруг контейнера:
+
+| Зона | Что даёт скилл |
+| --- | --- |
+| Базовый хост | Non-root deploy-пользователь, границы группы `kiri`, firewall, log rotation, алерты по диску |
+| Деплой | Имя Compose-проекта, pinned-теги, reverse proxy, порты на `127.0.0.1` |
+| Состояние | Named volumes, нативные дампы БД, бэкапы вне хоста, проверка restore |
+| Наблюдаемость | Healthcheck, `kiri stats`, логи движка, метрики хоста, путь алертов |
+| Доставка | CI smoke gate, иммутабельные теги, `up -d --no-deps`, тег для отката |
+| Обновление | Пакетный апгрейд без тихого рестарта движка; окно и проверка |
+| Инцидент | Восстановление по слоям, один фикс за итерацию, redacted `kiri diag report` |
+
+Полный ранбук — [`references/devops.md`](references/devops.md). Там явно отмечены границы: не multi-node планировщик, не CRI-бэкенд, без GPU passthrough, не песочница для враждебного кода.
+
 ## Ключевые слова
 
-kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, hermes agent skill.
+kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
 
 ## Лицензия
 
