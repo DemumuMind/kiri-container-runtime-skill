@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -q
+
+      - name: Compile Python
+        run: python3 -m compileall -q scripts tests
+
+      - name: Install YAML validator
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Validate YAML
+        run: |
+          python3 - <<'PY'
+          import pathlib, yaml
+          for path in (".github/workflows/ci.yml", ".github/workflows/source-watch.yml",
+                       "templates/github-actions.yml", "templates/project-adoption.yaml"):
+              yaml.safe_load(pathlib.Path(path).read_text())
+              print(path, "ok")
+          PY

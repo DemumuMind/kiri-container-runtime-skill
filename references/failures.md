@@ -16,7 +16,7 @@ Read the brief first. Then find the symptom below, run the named check, apply th
 | Container exits immediately | `docker --context kiri logs <name>` | Fix command/env in compose, then recreate | Logs clean, status Up |
 | Daemon restarted, records missing | `kiri diag logs --errors -n 50` | Re-create from compose; Kiri records survive normal restarts, a crash needs investigation | `compose up -d`, `ps` healthy |
 | Slow small-file bind mounts on macOS | Live docs + issue search on discovered repo | Prefer named volumes for `node_modules`; check upstream issue status | Benchmark in your own project |
-| `degraded` freshness mode | `freshness.source_statuses` | Retry network; if a source reports 403 rate limit, set `GITHUB_TOKEN`/`GH_TOKEN` (sent only to `api.github.com`); if bootstrap failed set `KIRI_BOOTSTRAP_REPO`; do not assert versions | Brief `freshness.mode` live |
+| `degraded` freshness mode | `freshness.source_statuses` | Retry network; if a source reports 403 rate limit, set `GITHUB_TOKEN`/`GH_TOKEN` in the process env or `.env` loaded by `kiri_secrets.py` (sent only to `api.github.com`); if bootstrap failed set `KIRI_BOOTSTRAP_REPO`; do not assert versions | Brief `freshness.mode` live |
 | Incident stage on WARN only | `kiri diag logs --errors -n 50` | Count only uppercase `ERROR`/`FATAL`/`PANIC`/`CRITICAL`; a `WARN` line containing `error=` is not an incident | Brief `signals.incident` false |
 | Upgrade available but engine old | Brief `stage=upgrade_available` | Follow `references/workflows.md` upgrade playbook | Comparison false, smoke OK |
 | Public share unexpected | `kiri share status` | `kiri share logout` or release reserved name; never expose admin panels | Share status clean on discovered service |

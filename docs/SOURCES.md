@@ -7,6 +7,7 @@ Only one value is fixed: the upstream repository identity used as bootstrap. Eve
 | `https://api.github.com/repos/libracoder/kiri` | Repository metadata: homepage, default branch, release API |
 | `KIRI_BOOTSTRAP_REPO` | Optional override if the upstream repository moves |
 | `GITHUB_TOKEN` / `GH_TOKEN` | Optional Authorization header for `api.github.com` only; never sent to other sources |
+| `scripts/kiri_secrets.py` | Single access point: process env first, then `KIRI_ENV_FILE` or `.env`; no secret is printed or written |
 
 From those, `scripts/kiri_facts.py` resolves and verifies:
 

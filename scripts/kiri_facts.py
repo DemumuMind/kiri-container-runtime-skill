@@ -24,6 +24,9 @@ import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kiri_secrets import github_token  # noqa: E402  (local helper, no package)
+
 BOOTSTRAP_REPO = os.environ.get("KIRI_BOOTSTRAP_REPO", "https://api.github.com/repos/libracoder/kiri")
 FALLBACK_SITE = "https://runkiri.com/"
 USER_AGENT = "curl/8.5.0"  # Cloudflare rejects python-urllib's default UA
@@ -56,7 +59,7 @@ class LinkParser(HTMLParser):
 
 def request_headers(url):
     headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    token = github_token()
     if token and "api.github.com" in url:
         headers["Authorization"] = f"Bearer {token}"
     return headers

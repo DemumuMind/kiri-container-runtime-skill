@@ -43,9 +43,24 @@ Restart the agent session so the skill catalog reloads.
 | Python 3 standard library | Runs the source resolver; no pip packages |
 | Internet access | Needed for live checks; offline mode is reported as `degraded` |
 | `GITHUB_TOKEN` or `GH_TOKEN` (optional) | Avoids the anonymous GitHub API rate limit; used only for `api.github.com` requests |
+| One local env file | Copy `.env.example` to `.env` (git-ignored) or set `KIRI_ENV_FILE`; only `scripts/kiri_secrets.py` reads it |
 | Kiri installed | The `kiri` binary and engine are the subject of the skill |
 | Docker CLI with contexts | The `kiri` context targets the engine socket |
 | POSIX shell | Needed by the optional health-check and context scripts |
+
+## Secrets
+
+One access point: `scripts/kiri_secrets.py`. It reads a real process environment
+first, then `KIRI_ENV_FILE` or `.env` at the skill root. Local tokens live only
+in that file (git-ignored) or an external file; CI injects `GITHUB_TOKEN` from
+the workflow token. Do not duplicate tokens in scripts, templates, README files
+or commit messages. `.env.example` is the only committed shape.
+
+```bash
+# run from the skill root
+cp .env.example .env
+# edit .env locally; never commit it
+```
 
 Install Kiri from the official site discovered by the resolver, or with the documented installer:
 
@@ -95,6 +110,8 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `references/platforms.md` | Platform caveats; live docs are authoritative |
 | `scripts/kiri_brief.py` | One-call state brief: stage, risks, next actions, verification |
 | `scripts/kiri_facts.py` | Dynamic source discovery and version drift check |
+| `scripts/kiri_secrets.py` | Single secret access: process env, then `KIRI_ENV_FILE`/`.env` |
+| `.env.example` | Commit-safe shape for local secrets; real `.env` is ignored |
 | `scripts/kiri-doctor.sh` | Health check plus a real smoke container |
 | `scripts/kiri-context.sh` | Idempotent Docker context creation and selection |
 | `templates/compose-smoke.yaml` | Minimal Compose end-to-end stack |
@@ -105,6 +122,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `tests/test_brief.py` | Stage-priority and agent-contract tests |
 | `tests/test_apply.py` | YAML parsing, detection and safe writes |
 | `.github/workflows/source-watch.yml` | Scheduled upstream drift check |
+| `.github/workflows/ci.yml` | Unit tests, Python compile and YAML validation on push |
 
 ## How freshness works
 

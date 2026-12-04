@@ -43,9 +43,25 @@ cp -R kiri-container-runtime-skill ~/.hermes/skills/software-development/kiri-co
 | Python 3, стандартная библиотека | Резолвер источников без внешних пакетов |
 | Доступ в интернет | Для живых проверок; без сети режим `degraded` указывается явно |
 | `GITHUB_TOKEN` или `GH_TOKEN` (опционально) | Снимает лимит анонимного GitHub API; используется только для `api.github.com` |
+| Один локальный env-файл | Скопируйте `.env.example` в `.env` (git-ignored) или задайте `KIRI_ENV_FILE`; читает только `scripts/kiri_secrets.py` |
 | Установленный Kiri | `kiri` — предмет навыка |
 | Docker CLI с контекстами | Контекст `kiri` указывает на сокет движка |
 | POSIX shell | Для дополнительных скриптов проверки и контекста |
+
+## Секреты
+
+Одна точка доступа: `scripts/kiri_secrets.py`. Сначала читается реальное
+окружение процесса, затем `KIRI_ENV_FILE` или `.env` в корне навыка. Локальные
+токены живут только в этом файле (git-ignored) или во внешнем файле; CI
+передаёт `GITHUB_TOKEN` из токена workflow. Не дублируйте токены в скриптах,
+шаблонах, README и сообщениях коммитов. Единственная коммитируемая форма —
+`.env.example`.
+
+```bash
+# из корня навыка
+cp .env.example .env
+# отредактируйте .env локально; не коммитьте его
+```
 
 Сам Kiri ставится с [runkiri.com/download](https://runkiri.com/download/) или официальным установщиком:
 
@@ -95,6 +111,8 @@ docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 | `references/platforms.md` | Особенности платформ; источник — живые доки |
 | `scripts/kiri_brief.py` | Один вызов: стадия, риски, действия, проверки |
 | `scripts/kiri_facts.py` | Динамическое обнаружение источников и сверка версий |
+| `scripts/kiri_secrets.py` | Единый доступ к секретам: окружение, затем `KIRI_ENV_FILE`/`.env` |
+| `.env.example` | Безопасная форма для локальных секретов; настоящий `.env` игнорируется |
 | `scripts/kiri-doctor.sh` | Проверка здоровья и smoke-контейнер |
 | `scripts/kiri-context.sh` | Идемпотентное создание/выбор контекста |
 | `templates/compose-smoke.yaml` | Минимальный Compose-стек |
@@ -105,6 +123,7 @@ docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 | `tests/test_brief.py` | Тест приоритета стадий и контракта агента |
 | `tests/test_apply.py` | Тест YAML, определения профиля и безопасной записи |
 | `.github/workflows/source-watch.yml` | Ежедневная проверка дрейфа |
+| `.github/workflows/ci.yml` | Тесты, компиляция Python и проверка YAML на push |
 
 ## Как работает актуальность
 

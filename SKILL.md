@@ -17,6 +17,15 @@ This is the complete agent contract for Kiri, a Rust container runtime that serv
 
 Truth rule: live sources discovered at run time beat every file in this skill. `references/` are pattern notes, not authority. Never edit this skill to bump a version or a docs URL.
 
+## Secrets
+
+One access point: `scripts/kiri_secrets.py`. It reads the real process
+environment first, then `KIRI_ENV_FILE` or `.env` at the skill root. Local
+tokens belong only in that file (git-ignored) or an external file; CI passes
+`GITHUB_TOKEN` from the workflow token. Keep one shape: `.env.example` is the
+only committed template. Do not duplicate tokens in scripts, templates, docs,
+or commit messages.
+
 Don't use for Docker Desktop or OrbStack internals, general Kubernetes administration, or rootless container setups. Kiri's Linux daemon is rootful and the `kiri` group is root-equivalent.
 
 ## Agent contract (read first)
@@ -166,6 +175,7 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - `references/platforms.md` — platform caveats; live docs win.
 - `scripts/kiri_brief.py` — single entry point and stage classifier.
 - `scripts/kiri_facts.py` — cross-platform live source resolver.
+- `scripts/kiri_secrets.py` — single secret access point (`GITHUB_TOKEN`/`GH_TOKEN`).
 - `scripts/kiri-doctor.sh`, `scripts/kiri-context.sh` — POSIX helpers.
 - `templates/compose-smoke.yaml`, `templates/github-actions.yml` — checked skeletons.
 - `templates/project-adoption.yaml`, `scripts/kiri_apply.py`, `tests/test_apply.py` — declarative project adoption.
