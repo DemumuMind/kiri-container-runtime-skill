@@ -50,8 +50,28 @@ class WorkflowTests(unittest.TestCase):
             (root / "docker-compose.yml").write_text("services: {}\n")
             report = workflow.plan("create", folder, image="demo:dev", port="8080")
             self.assertEqual(report["compose"], "docker-compose.yml")
+            self.assertEqual(report["mode"], "adopt")
+            self.assertEqual(report["blockers"], [])
             self.assertIn("--image demo:dev", report["steps"][2]["command"])
             self.assertIn("--port 8080", report["steps"][2]["command"])
+
+    def test_create_without_compose_does_not_invent_overlay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "Dockerfile").write_text("FROM alpine\n")
+            report = workflow.plan("create", folder)
+            self.assertEqual(report["mode"], "adopt")
+            self.assertIn("compose", report["blockers"])
+            self.assertEqual(report["compose"], "<compose file>")
+            self.assertNotIn("docker-compose.kiri.yaml", report["steps"][3]["command"])
+            self.assertIn("--compose", report["steps"][3]["notes"])
+
+    def test_create_greenfield_uses_generated_overlay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = workflow.plan("create", folder, image="demo:dev", port="8080")
+            self.assertEqual(report["mode"], "greenfield")
+            self.assertEqual(report["blockers"], [])
+            self.assertEqual(report["compose"], "docker-compose.kiri.yaml")
 
 
 if __name__ == "__main__":

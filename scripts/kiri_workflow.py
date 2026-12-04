@@ -15,6 +15,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import kiri_apply  # noqa: E402
 
+CONTRACT = ROOT / "templates" / "project-adoption.yaml"
+DEFAULT_OVERLAY = "docker-compose.kiri.yaml"
+UNRESOLVED_COMPOSE = "<compose file>"
+
 
 def q(value):
     return shlex.quote(str(value))
@@ -24,13 +28,20 @@ def project_name(project):
     return kiri_apply.project_name(project)
 
 
-def selected_compose(project, given, signals):
+def adoption_plan(project, image, port):
+    contract = kiri_apply.parse_yaml(CONTRACT.read_text())
+    return kiri_apply.build_plan("auto", project, {"image": image, "port": port}, contract)
+
+
+def selected_compose(given, signals, mode):
     if given:
         return given
     detected = signals.get("compose_file")
     if detected:
         return detected
-    return "docker-compose.kiri.yaml"
+    if mode == "greenfield":
+        return DEFAULT_OVERLAY
+    return UNRESOLVED_COMPOSE
 
 
 def selected_image(project, given):
@@ -41,7 +52,10 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
     signals = kiri_apply.detect(project)
     name = project_name(project)
     image_name = selected_image(project, image)
-    compose_file = selected_compose(project, compose, signals)
+    adoption = adoption_plan(project, image, port)
+    mode = adoption["mode"]
+    blockers = adoption["blockers"]
+    compose_file = selected_compose(compose, signals, mode)
     test_command = command or "<test command>"
     base = "docker --context kiri"
     common_start = {
@@ -56,22 +70,28 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
             write_values += f" --image {q(image)}"
         if port:
             write_values += f" --port {q(port)}"
+        if compose:
+            write_values += f" --compose {q(compose)}"
         steps = [
             common_start,
             {
                 "name": "Plan project adoption",
                 "command": "python3 <skill_dir>/scripts/kiri_apply.py --project . --mode auto",
-                "gate": "mode, blockers and artifacts are readable",
+                "gate": f"mode is {mode}; blockers: {', '.join(blockers) if blockers else 'none'}",
             },
             {
                 "name": "Write the contract after blockers are resolved",
                 "command": f"python3 <skill_dir>/scripts/kiri_apply.py --project . --mode auto --write{write_values}",
-                "gate": "kiri.project.yaml exists",
+                "gate": "blockers are empty and kiri.project.yaml exists",
             },
             {
                 "name": "Build and start the stack",
                 "command": f"{base} compose -p {q(name)} -f {q(compose_file)} up -d --build",
                 "gate": "compose ps shows the expected services",
+                "notes": (
+                    "Greenfield uses the generated overlay. Adopt and migrate must pass "
+                    "--compose when no compose file is detected; never invent one."
+                ),
             },
         ]
         verification = [
@@ -187,6 +207,8 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
         "task": task,
         "project": str(pathlib.Path(project).resolve()),
         "project_name": name,
+        "mode": mode,
+        "blockers": blockers,
         "image": image_name,
         "compose": compose_file,
         "signals": signals,

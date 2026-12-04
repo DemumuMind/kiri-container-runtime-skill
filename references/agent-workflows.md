@@ -18,9 +18,11 @@ The planner returns JSON with `signals`, ordered `steps` (each with a `gate`) an
 
 Goal: a project that starts on Kiri with a recorded, repeatable contract.
 
-1. `kiri_workflow.py --task create` → read `steps` and `signals`.
+1. `kiri_workflow.py --task create` → read `steps`, `mode` and `blockers`.
 2. `kiri_apply.py --project . --mode auto` → inspect `mode`, `blockers`, `artifacts`.
-3. Resolve only the blockers the plan names (image, port, compose path).
+3. Resolve only the blockers the plan names (image, port, compose path). For
+   `adopt`/`migrate` without a detected compose file, pass `--compose`; never use
+   the generated overlay as a substitute for a missing existing compose.
 4. `kiri_apply.py ... --write` → record `kiri.project.yaml`.
 5. Build and start with an explicit `-p <project>`.
 6. Gate: `compose ps` shows the expected services and the brief is no longer
