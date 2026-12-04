@@ -165,6 +165,7 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 ## References
 
 - `references/workflows.md` — all stages with commands and completion criteria.
+- `references/audit.md` — source-driven audit procedure for this repository.
 - `references/adoption.md` — how agents use the YAML contract on real projects.
 - `references/failures.md` — symptom → check → fix → verify matrix.
 - `references/integrations.md` — CI, SDKs, systemd, builds, multi-project hosts, public exposure.

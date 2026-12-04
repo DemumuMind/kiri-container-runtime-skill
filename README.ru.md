@@ -101,6 +101,7 @@ docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 | --- | --- |
 | `SKILL.md` | Контракт агента: первый вызов, карта стадий, процедура, безопасность, проверка |
 | `references/workflows.md` | Playbook по стадиям с критериями завершения |
+| `references/audit.md` | Процедура аудита репозитория по живым источникам |
 | `references/adoption.md` | Как агент применяет YAML-контракт к реальным проектам |
 | `references/failures.md` | Симптом → проверка → фикс → верификация |
 | `references/integrations.md` | CI, SDK, systemd, сборки, несколько проектов, публичный доступ |

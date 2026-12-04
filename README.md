@@ -100,6 +100,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | --- | --- |
 | `SKILL.md` | Agent contract: first call, stage map, procedure, safety, verification |
 | `references/workflows.md` | Stage-by-stage playbooks with completion criteria |
+| `references/audit.md` | Source-driven audit procedure for this repository |
 | `references/adoption.md` | How agents use the YAML contract on real projects |
 | `references/failures.md` | Symptom → check → fix → verify matrix |
 | `references/integrations.md` | CI, SDKs, systemd, builds, multi-project hosts, public exposure |
