@@ -181,7 +181,7 @@ def build_plan(mode, project, values, contract):
     defaults = contract.get("defaults", {})
     resolved_values = dict(values)
     resolved_values.setdefault("project", project_name(project))
-    resolved_values.setdefault("compose", compose or "")
+    resolved_values["compose"] = resolved_values.get("compose") or compose or ""
     blockers = [name for name in profile.get("required_values", []) if not resolved_values.get(name)]
     steps = []
     for step in profile.get("steps", []):
