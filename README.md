@@ -124,6 +124,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `tests/test_apply.py` | YAML parsing, detection and safe writes |
 | `.github/workflows/source-watch.yml` | Scheduled upstream drift check |
 | `.github/workflows/ci.yml` | Unit tests, Python compile and YAML validation on push |
+| `.github/workflows/kiri-smoke.yml` | Manual Kiri smoke proof on a GitHub-hosted runner |
 
 ## How freshness works
 

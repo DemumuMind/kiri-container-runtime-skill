@@ -125,6 +125,7 @@ docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 | `tests/test_apply.py` | Тест YAML, определения профиля и безопасной записи |
 | `.github/workflows/source-watch.yml` | Ежедневная проверка дрейфа |
 | `.github/workflows/ci.yml` | Тесты, компиляция Python и проверка YAML на push |
+| `.github/workflows/kiri-smoke.yml` | Ручной smoke-прогон Kiri на GitHub-hosted runner |
 
 ## Как работает актуальность
 
