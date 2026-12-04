@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
 description: Build, test, debug and optimize containerized apps on Kiri.
-version: 1.3.0
+version: 1.3.1
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -46,7 +46,7 @@ python3 <skill_dir>/scripts/kiri_workflow.py --task create|test|debug|optimize -
 ```
 
 It returns ordered steps with a `gate` for each step and a `verification` list;
-the `create` task also returns `mode` and `blockers`. Use `create` for a new or
+the `create` task also returns `mode` and `blockers`. For `create`, resolve every blocker before writing: pass `--compose` for adopt/migrate without a detected compose file and `--migration-target` for migrate. Do not write until `blockers` is empty. Use `create` for a new or
 adopted project, `test` for a runnable image and tests, `debug` for a failing
 service, and `optimize` for measured size, resource or vulnerability
 improvements. The full playbooks are in
@@ -146,6 +146,8 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 
 ## Pitfalls
 
+- **A CI smoke needs `KIRI_LITE=1` and `kiri host-access`.** The full installer pulls GUI dependencies and can 404 on a runner mirror; after a lite install run `sudo kiri host-access "$(id -un)"` before the first `docker --context kiri` command. `systemctl enable --now kiri` alone leaves the socket unreachable. See `references/integrations.md`.
+- **An empty CLI default must not erase a detected compose path.** When merging values, let explicit or detected compose override an empty value; `dict.setdefault` does nothing when the key already exists as `None`.
 - **`DOCKER_HOST` overrides contexts.** Unset it or pass `--context kiri` on every call. `kiri <docker-command>` clears `DOCKER_CONTEXT` and forces Kiri's socket.
 - **The Linux package does not run `kiri setup`.** Create the `kiri` context once; the engine socket is `/run/kiri/docker.sock`.
 - **`kiri` group membership is not retroactive.** A new login is required after `usermod -aG kiri`; the group is root-equivalent.
