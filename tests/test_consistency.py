@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "README.ru.md", ROOT / "SKILL.md"]
+DOCS = [path for path in (ROOT / "README.md", ROOT / "README.ru.md", ROOT / "SKILL.md") if path.is_file()]
 DOCS.extend(sorted((ROOT / "references").glob("*.md")))
 UPSTREAM_VERSION = re.compile(r"(?<![\d.])0\.\d+\.\d+\b")
 
@@ -27,7 +27,10 @@ class DocsContractTests(unittest.TestCase):
     def test_skill_references_exist(self):
         missing = []
         for name in ("SKILL.md", "README.md", "README.ru.md"):
-            text = (ROOT / name).read_text(encoding="utf-8")
+            path = ROOT / name
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
             for match in re.findall(r"`((?:references|scripts|templates|tests)/[^`]+)`", text):
                 if "<" in match or "*" in match:
                     continue
@@ -38,15 +41,17 @@ class DocsContractTests(unittest.TestCase):
 
 class CiContractTests(unittest.TestCase):
     def test_live_and_template_call_one_reusable_workflow(self):
-        live = (ROOT / ".github" / "workflows" / "kiri-smoke.yml").read_text(encoding="utf-8")
-        template = (ROOT / "templates" / "github-actions.yml").read_text(encoding="utf-8")
+        live = ROOT / ".github" / "workflows" / "kiri-smoke.yml"
+        template = ROOT / "templates" / "github-actions.yml"
         reusable = ROOT / ".github" / "workflows" / "kiri-smoke-reusable.yml"
+        if not live.is_file() or not template.is_file():
+            self.skipTest("repository-only workflow files are not installed with the skill")
 
         self.assertTrue(reusable.is_file(), "missing reusable workflow")
-        self.assertIn("uses: ./.github/workflows/kiri-smoke-reusable.yml", live)
+        self.assertIn("uses: ./.github/workflows/kiri-smoke-reusable.yml", live.read_text(encoding="utf-8"))
         self.assertIn(
             "uses: DemumuMind/kiri-container-runtime-skill/.github/workflows/kiri-smoke-reusable.yml@main",
-            template,
+            template.read_text(encoding="utf-8"),
         )
         self.assertIn("workflow_call:", reusable.read_text(encoding="utf-8"))
 
