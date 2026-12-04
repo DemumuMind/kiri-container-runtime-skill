@@ -2,7 +2,7 @@
 
 # Kiri Container Runtime Skill
 
-An agent skill for the [Kiri](https://runkiri.com/) container runtime. It teaches an AI coding agent to run, inspect and troubleshoot Kiri containers, Compose stacks, builds, local domains, Kubernetes and diagnostics with Docker-compatible commands.
+An agent skill for AI coding agents: create, test, debug and optimize containerized applications on the [Kiri](https://runkiri.com/) runtime with consistent, reusable workflows. It covers run, inspect, Compose, builds, local domains, Kubernetes and diagnostics with Docker-compatible commands.
 
 The skill does not hardcode a release version or documentation URLs as truth. On every use, `scripts/kiri_facts.py` discovers the official site, docs, release API and checksum feed from GitHub repository metadata, verifies each source, and compares upstream with the local install. If sources move, the skill follows them without a file edit.
 
@@ -13,6 +13,7 @@ The skill does not hardcode a release version or documentation URLs as truth. On
 - **Cross-platform guidance:** Linux runs on the host kernel, macOS uses a small Linux VM, Windows runs inside WSL2. The live docs decide the current command matrix.
 - **Safe operations:** explicit engine selection, context checks, smoke containers, token-free diagnostics and honest failure modes.
 - **Agent-ready:** one `kiri_brief.py` call returns stage, risks, next actions and verification; `SKILL.md` is a strict operating contract.
+- **Agent workflows:** create, test, debug and optimize loops share one planner, one engine context and one verification rule.
 - **0.3.0 coverage:** Forge builds, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` and `kiri storage` are covered alongside the stable Docker-compatible path.
 - **Declarative adoption:** `templates/project-adoption.yaml` plus `scripts/kiri_apply.py` cover greenfield, adding Kiri to an existing project, and migration with no hardcoded project assumptions.
 - **DevOps/infrastructure layer:** host baseline, reverse proxy, TLS, backups, observability, rollout and rollback, incident runbooks.
@@ -94,12 +95,31 @@ docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 
 The agent reads `stage` first, follows `next_actions` in order, and finishes with `verification`. It asks the operator only for values the brief cannot know (image, port, credentials) or before irreversible external actions.
 
+## Agent workflows
+
+One planner returns an ordered, gated plan for the four recurring loops:
+
+```bash
+python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task create --project .
+python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task test --project . --image app:test --command "pytest -q"
+python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task debug --project .
+python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task optimize --project . --image app:candidate
+```
+
+- **Create** — plan adoption, write the contract, build and start with an explicit project name.
+- **Test** — build a runnable image, run the suite in a fresh container, verify the image is local.
+- **Debug** — stage → containers → logs → shell only if needed → diagnostics → redacted report.
+- **Optimize** — choose Forge or BuildKit, measure size/resources, scan, change one variable, repeat.
+
+The full gates are in [`references/agent-workflows.md`](references/agent-workflows.md). The planner never executes commands or edits the project.
+
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `SKILL.md` | Agent contract: first call, stage map, procedure, safety, verification |
 | `references/workflows.md` | Stage-by-stage playbooks with completion criteria |
+| `references/agent-workflows.md` | Create, test, debug and optimize loops with gates |
 | `references/audit.md` | Source-driven audit procedure for this repository |
 | `references/adoption.md` | How agents use the YAML contract on real projects |
 | `references/failures.md` | Symptom → check → fix → verify matrix |
@@ -110,6 +130,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `references/linux.md` | Linux socket, context, group and upgrade patterns |
 | `references/platforms.md` | Platform caveats; live docs are authoritative |
 | `scripts/kiri_brief.py` | One-call state brief: stage, risks, next actions, verification |
+| `scripts/kiri_workflow.py` | Create/test/debug/optimize workflow planner |
 | `scripts/kiri_facts.py` | Dynamic source discovery and version drift check |
 | `scripts/kiri_secrets.py` | Single secret access: process env, then `KIRI_ENV_FILE`/`.env` |
 | `.env.example` | Commit-safe shape for local secrets; real `.env` is ignored |
@@ -121,6 +142,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `templates/github-actions.yml` | CI skeleton with fail-fast stage check |
 | `tests/test_facts.py` | Source-relocation and degraded-network tests |
 | `tests/test_brief.py` | Stage-priority and agent-contract tests |
+| `tests/test_workflow.py` | Create/test/debug/optimize planner tests |
 | `tests/test_apply.py` | YAML parsing, detection and safe writes |
 | `.github/workflows/source-watch.yml` | Scheduled upstream drift check |
 | `.github/workflows/ci.yml` | Unit tests, Python compile and YAML validation on push |

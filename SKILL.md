@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
-description: Operate Kiri at any stage across DevOps and infrastructure.
-version: 1.2.3
+description: Build, test, debug and optimize containerized apps on Kiri.
+version: 1.3.0
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -13,7 +13,7 @@ metadata:
 
 # Kiri Container Runtime Skill
 
-This is the complete agent contract for Kiri, a Rust container runtime that serves the Docker Engine API. One call gives the agent everything needed to act: live upstream facts, local engine state, the current project stage, risks, ordered next actions and verification. Complexity and project phase do not change the contract — only the stage does.
+This is the complete agent contract for Kiri, a Rust container runtime that serves the Docker Engine API. One call gives the agent everything needed to act: live upstream facts, local engine state, the current project stage, risks, ordered next actions and verification. It covers four recurring workflows — create, test, debug and optimize — with the same gates and the same explicit engine context. Complexity and project phase do not change the contract — only the stage and the task do.
 
 Truth rule: live sources discovered at run time beat every file in this skill. `references/` are pattern notes, not authority. Never edit this skill to bump a version or a docs URL.
 
@@ -37,9 +37,24 @@ Don't use for Docker Desktop or OrbStack internals, general Kubernetes administr
 5. **Ask only when the brief cannot answer:** a value only the operator holds (image, port, credentials) or an irreversible external action (public share, deletion, deploy). Assume everything else.
 6. **Degraded mode is honest mode.** If `freshness.mode` is `degraded`, name the failed sources and rely on local `kiri --help` only.
 
+## Task workflows
+
+For a project task, call the planner after the brief:
+
+```bash
+python3 <skill_dir>/scripts/kiri_workflow.py --task create|test|debug|optimize --project <path>
+```
+
+It returns ordered steps, a gate for each step and a verification list. Use
+`create` for a new or adopted project, `test` for a runnable image and tests,
+`debug` for a failing service, and `optimize` for measured size, resource or
+vulnerability improvements. The full playbooks are in
+`references/agent-workflows.md`; the planner is a plan, not an executor.
+
 ## When to Use
 
 - Install, upgrade, start, stop or diagnose Kiri.
+- Create, test, debug or optimize a containerized application through a reusable workflow.
 - Run containers, Compose stacks, builds and migrations on any project stage.
 - Fix a host where `docker` reaches the wrong engine.
 - Work in CI, on a greenfield repo, or on a host with live production workloads.
@@ -91,6 +106,7 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 | --- | --- | --- |
 | Container lifecycle | `docker --context kiri run\|ps\|logs\|exec\|stop\|rm ...` | Docker CLI aimed at Kiri's socket |
 | Compose | `docker --context kiri compose -p <project> -f <file> ...` | Always name the project on shared hosts |
+| Task plan | `python3 <skill_dir>/scripts/kiri_workflow.py --task <create\|test\|debug\|optimize> --project <path>` | JSON steps with gates; plan only |
 | Builds | `docker --context kiri build ...` (BuildKit) or `kiri build` (Forge, 0.3.0 default) | Check `kiri builder`; add `--load` with BuildKit when the image must be runnable |
 | Kiri features | `kiri share\|k8s\|machine\|diag\|engine\|doctor\|scan\|registry\|storage\|forge\|build-with` | Native verbs; verify platform in live docs |
 | Context repair | `bash <skill_dir>/scripts/kiri-context.sh` | Linux/systemd; macOS uses `kiri setup` |
@@ -165,6 +181,7 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 ## References
 
 - `references/workflows.md` — all stages with commands and completion criteria.
+- `references/agent-workflows.md` — create, test, debug and optimize loops.
 - `references/audit.md` — source-driven audit procedure for this repository.
 - `references/adoption.md` — how agents use the YAML contract on real projects.
 - `references/failures.md` — symptom → check → fix → verify matrix.
@@ -175,9 +192,11 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - `references/linux.md` — Linux socket, context, group and upgrade patterns.
 - `references/platforms.md` — platform caveats; live docs win.
 - `scripts/kiri_brief.py` — single entry point and stage classifier.
+- `scripts/kiri_workflow.py` — create/test/debug/optimize workflow planner.
 - `scripts/kiri_facts.py` — cross-platform live source resolver.
 - `scripts/kiri_secrets.py` — single secret access point (`GITHUB_TOKEN`/`GH_TOKEN`).
 - `scripts/kiri-doctor.sh`, `scripts/kiri-context.sh` — POSIX helpers.
 - `templates/compose-smoke.yaml`, `templates/github-actions.yml` — checked skeletons.
 - `templates/project-adoption.yaml`, `scripts/kiri_apply.py`, `tests/test_apply.py` — declarative project adoption.
 - `tests/test_facts.py`, `tests/test_brief.py` — source relocation, degraded network, stage priority.
+- `tests/test_workflow.py` — create/test/debug/optimize planner contracts.

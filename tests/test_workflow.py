@@ -1,0 +1,58 @@
+"""Tests for the create/test/debug/optimize workflow planner (stdlib only)."""
+
+import importlib.util
+import pathlib
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("kiri_workflow", ROOT / "scripts" / "kiri_workflow.py")
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load kiri_workflow.py")
+workflow = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(workflow)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_all_tasks_have_steps_and_verification(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for task in ("create", "test", "debug", "optimize"):
+                report = workflow.plan(task, folder)
+                self.assertEqual(report["task"], task)
+                self.assertTrue(report["steps"])
+                self.assertTrue(report["verification"])
+                self.assertEqual(report["project_name"], pathlib.Path(folder).name)
+
+    def test_test_plan_builds_runnable_image_and_uses_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = workflow.plan("test", folder, image="demo:test", command="pytest -q")
+            commands = "\n".join(step["command"] for step in report["steps"])
+            self.assertIn("build --load -t demo:test", commands)
+            self.assertIn("run --rm demo:test pytest -q", commands)
+
+    def test_debug_plan_covers_logs_shell_and_diagnostics(self):
+        with tempfile.TemporaryDirectory() as folder:
+            commands = "\n".join(step["command"] for step in workflow.plan("debug", folder)["steps"])
+            self.assertIn("logs --tail 200", commands)
+            self.assertIn("exec -it", commands)
+            self.assertIn("kiri diag logs --errors", commands)
+
+    def test_optimize_plan_uses_builder_scan_and_stats(self):
+        with tempfile.TemporaryDirectory() as folder:
+            commands = "\n".join(step["command"] for step in workflow.plan("optimize", folder)["steps"])
+            self.assertIn("kiri builder", commands)
+            self.assertIn("kiri scan --json", commands)
+            self.assertIn("stats --no-stream", commands)
+
+    def test_create_uses_detected_compose(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "docker-compose.yml").write_text("services: {}\n")
+            report = workflow.plan("create", folder, image="demo:dev", port="8080")
+            self.assertEqual(report["compose"], "docker-compose.yml")
+            self.assertIn("--image demo:dev", report["steps"][2]["command"])
+            self.assertIn("--port 8080", report["steps"][2]["command"])
+
+
+if __name__ == "__main__":
+    unittest.main()
