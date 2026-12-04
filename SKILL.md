@@ -126,6 +126,7 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - **`kiri update --check` may forward to `docker update`.** Use the release comparison from `kiri_facts.py`, not that flag.
 - **`--add-host name:host-gateway` can fail with BuildKit's docker-container driver.** Use the bridge gateway address directly or `DOCKER_BUILDKIT=0`.
 - **A `docker build` that reports success does not guarantee a local image.** With the BuildKit docker-container driver, the result stays in build cache unless the build uses `--load` (or `--output type=docker`); a following `docker run <tag>` then tries to pull that tag and fails. Add `--load` to every candidate-image build and verify with `docker image inspect <tag>`. This is the exact gap a staged release gate hits after its build step looks green.
+- **`docker --context kiri info` reports `27.5.1 Kiri`, not the package version.** That is the Docker API server version. Check the installed package with `dpkg-query -W kiri` on Linux (or the platform package manager); `kiri_facts.py` does this and compares it with the release feed.
 - **Kiri is not a CRI runtime and not a hostile-code sandbox.** Containers share the host kernel; GPU passthrough is absent.
 - **The help text is not a platform matrix.** Some printed verbs are Mac-only; resolve the live docs from `freshness.resolved_urls`.
 - **A package upgrade does not restart the engine.** Restart in a maintenance window, then run the brief and smoke test.
