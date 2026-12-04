@@ -20,6 +20,7 @@ Use this when asked to audit this skill's repository against live upstream, afte
 - Run the unit tests, the Markdown gate (opening fences have a language, fences close, relative links resolve) and YAML parsing for every workflow and template.
 - Run `bash -n` on shell scripts and `git diff --check` before committing.
 - Exercise `kiri_apply.py --mode auto` on three temporary projects: empty, compose-only, and a README that references OrbStack. Assert the mode, blockers, artifacts and per-profile verification.
+- Exercise `kiri_workflow.py` on all four tasks. Assert `create` reports `mode`/`blockers` for adopt/migrate without compose, and that `test`, `debug`, `optimize` do not report adoption blockers.
 - Run `kiri-doctor.sh` and a Compose smoke with a unique `-p`; tear it down and verify no leftover container.
 
 ## 4. Check CI and templates
