@@ -150,6 +150,7 @@ python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task optimize --project . --imag
 | `.github/workflows/source-watch.yml` | Ежедневная проверка дрейфа |
 | `.github/workflows/ci.yml` | Тесты, компиляция Python и проверка YAML на push |
 | `.github/workflows/kiri-smoke.yml` | Ручной smoke-прогон Kiri на GitHub-hosted runner |
+| `.github/workflows/kiri-smoke-reusable.yml` | Общий smoke-job для локального workflow и шаблона |
 
 ## Как работает актуальность
 

@@ -20,7 +20,7 @@ Use these patterns when Kiri is one part of a larger system. The live docs in th
 
 ## CI
 
-`templates/github-actions.yml` is the working skeleton: it checks the skill out into `.kiri-skill`, sets `SKILL_DIR`, installs Kiri, creates the `kiri` context, runs the skill tests, then runs the smoke container and Compose stack. Rules:
+`.github/workflows/kiri-smoke-reusable.yml` contains the working job: it checks out the skill into `.kiri-skill`, sets `SKILL_DIR`, installs Kiri, creates the `kiri` context, runs the skill tests, then runs the smoke container and Compose stack. `.github/workflows/kiri-smoke.yml` calls it locally; `templates/github-actions.yml` is the thin caller to copy into a project. Rules:
 
 On a hosted Ubuntu runner use the lite install path (set `KIRI_LITE=1` for the official installer), not the full package: the full package pulls GUI dependencies and can fail with a mirror 404. After a lite install, grant the runner user access with Kiri's host-access command before the first `docker --context kiri` call; without it the engine answers with a connection reset. The exact runner commands live in `.github/workflows/kiri-smoke.yml`.
 

@@ -149,6 +149,7 @@ The full gates are in [`references/agent-workflows.md`](references/agent-workflo
 | `.github/workflows/source-watch.yml` | Scheduled upstream drift check |
 | `.github/workflows/ci.yml` | Unit tests, Python compile and YAML validation on push |
 | `.github/workflows/kiri-smoke.yml` | Manual Kiri smoke proof on a GitHub-hosted runner |
+| `.github/workflows/kiri-smoke-reusable.yml` | Shared smoke job called by the local workflow and the template |
 
 ## How freshness works
 
