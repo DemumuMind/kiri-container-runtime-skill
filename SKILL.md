@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
 description: Operate Kiri at any stage across DevOps and infrastructure.
-version: 1.2.2
+version: 1.2.3
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
