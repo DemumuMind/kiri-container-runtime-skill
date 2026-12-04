@@ -9,7 +9,7 @@ Dockerfile, Compose file and the Kiri daemon.
 - Add a `.dockerignore` before optimizing the Dockerfile. Exclude `.git`, `target`, `data`,
   `*.sqlite3*`, `*.log`, `.env`, `.env.*`, local caches, exports and session artifacts. The build
   context then stops shipping gigabytes the image never uses.
-- Pin the Dockerfile frontend and use BuildKit cache mounts for package-manager state when building with `docker build` / `docker compose build`. `kiri build` uses Forge by default in 0.3.0; Forge reads the folder in place and its cache behavior is not BuildKit's. Check `kiri builder` and switch with `kiri builder use buildkit` when you specifically need BuildKit:
+- Pin the Dockerfile frontend and use BuildKit cache mounts for package-manager state when building with `docker build` / `docker compose build`. `kiri build` uses Forge by default; Forge reads the folder in place and its cache behavior is not BuildKit's. Check `kiri builder` and switch with `kiri builder use buildkit` when you specifically need BuildKit:
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7

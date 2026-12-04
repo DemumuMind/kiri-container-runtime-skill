@@ -1,6 +1,6 @@
-# Kiri smoke job. Installs Kiri, checks out the skill, runs the skill tests,
-# then proves the engine with a real container and a Compose stack.
-# Adapt the runner image if you need a different Linux distribution.
+# Copy this file into .github/workflows/ of a project that uses the skill.
+# It calls the skill's reusable smoke workflow, so the project and the skill
+# cannot drift into two copies of the same CI job.
 name: kiri-smoke
 
 on:
@@ -17,66 +17,4 @@ concurrency:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SKILL_DIR: ${{ github.workspace }}/.kiri-skill
-      GITHUB_TOKEN: ${{ github.token }}
-    steps:
-      - name: Check out the project
-        uses: actions/checkout@v7
-
-      - name: Check out the Kiri skill
-        uses: actions/checkout@v7
-        with:
-          repository: DemumuMind/kiri-container-runtime-skill
-          path: .kiri-skill
-          ref: main
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install Kiri (engine only)
-        run: |
-          KIRI_LITE=1 bash -c 'curl -fsSL https://runkiri.com/install.sh | bash'
-          sudo kiri host-access "$(id -un)" || true
-          sudo systemctl enable --now kiri
-          timeout 20 bash -c 'until [ -S /run/kiri/docker.sock ]; do sleep 1; done'
-          # The runner is ephemeral; make the socket usable without a new login.
-          sudo chown "$(id -un)" /run/kiri/docker.sock
-
-      - name: Create the Kiri context
-        run: bash "$SKILL_DIR/scripts/kiri-context.sh"
-
-      - name: Run the skill tests
-        run: python3 -m unittest discover -s "$SKILL_DIR/tests" -q
-
-      - name: Resolve the brief
-        id: brief
-        run: python3 "$SKILL_DIR/scripts/kiri_brief.py" > brief.json
-
-      - name: Fail on blocker stages
-        run: |
-          python3 - <<'PY'
-          import json, sys
-          report = json.load(open("brief.json"))
-          blockers = {"install_required", "engine_stopped", "engine_unreachable", "incident"}
-          if report["stage"] in blockers:
-              print("blocking stage:", report["stage"], file=sys.stderr)
-              print("\n".join(report["next_actions"]), file=sys.stderr)
-              sys.exit(1)
-          print("stage:", report["stage"])
-          PY
-
-      - name: Smoke workload
-        run: |
-          docker --context kiri run --rm alpine echo KIRI_OK
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" up -d
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" logs
-
-      - name: Teardown
-        if: always()
-        run: |
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" down --remove-orphans || true
+    uses: DemumuMind/kiri-container-runtime-skill/.github/workflows/kiri-smoke-reusable.yml@main

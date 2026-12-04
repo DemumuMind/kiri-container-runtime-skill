@@ -14,7 +14,7 @@
 - **Безопасные операции:** явный выбор движка, проверка контекста, smoke-контейнеры, диагностика без токенов и честные режимы отказов.
 - **Готов к агентам:** один вызов `kiri_brief.py` возвращает стадию, риски, следующие действия и проверки; `SKILL.md` — жёсткий контракт.
 - **Workflow для агентов:** create, test, debug и optimize используют один планировщик, один контекст движка и одно правило проверки.
-- **Покрытие 0.3.0:** сборки Forge, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` и `kiri storage` — вместе со стабильным Docker-совместимым путём.
+- **Покрытие текущего релиза:** сборки Forge, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` и `kiri storage` — вместе со стабильным Docker-совместимым путём.
 - **Декларативная адаптация:** `templates/project-adoption.yaml` и `scripts/kiri_apply.py` покрывают новый проект, добавление Kiri в существующий и миграцию без захардкоженных путей.
 - **DevOps/инфраструктура:** базовый хост, reverse proxy, TLS, бэкапы, наблюдаемость, rollout и rollback, incident-ранбуки.
 - **Учитывает стадию:** install, upgrade, остановленный движок, сломанный контекст, CI, инцидент, миграция, живая нагрузка, простой и пустой хост — у каждого свой playbook.
@@ -74,6 +74,8 @@ curl -fsSL https://runkiri.com/install.sh | bash
 
 Задайте `SKILL_DIR` — каталог, куда установлен навык (путь Hermes показан по
 умолчанию). Команды запускаются из каталога проекта, который адаптируете.
+В остальном README и в `SKILL.md` `<skill_dir>` означает тот же каталог;
+`$SKILL_DIR` — только shell-форма этого пути.
 
 ```bash
 export SKILL_DIR="${SKILL_DIR:-$HOME/.hermes/skills/software-development/kiri-container-runtime}"

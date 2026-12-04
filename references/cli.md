@@ -1,4 +1,4 @@
-# Kiri CLI reference — 0.3.0 pattern snapshot
+# Kiri CLI reference — pattern snapshot from the last audit
 
 Patterns, not truth. Resolve the current verb list and platform matrix with
 `python3 <skill_dir>/scripts/kiri_facts.py` and the `cli_docs`/`features_docs`
@@ -8,7 +8,7 @@ Two classes of commands:
 1. **Docker verbs** — `kiri run`, `kiri ps`, `kiri exec`, `kiri logs`, `kiri build`, `kiri compose`, `kiri pull`, `kiri images`, etc. The `kiri` binary sets `DOCKER_HOST` to Kiri's socket, clears `DOCKER_CONTEXT`, then executes the Docker CLI. They accept normal Docker flags.
 2. **Kiri-native verbs** — the rest of the list below.
 
-## Verb map from `kiri --help` (Linux 0.3.0)
+## Verb map from `kiri --help` (Linux, last audit)
 
 ```text
 kiri COMMAND            Docker's commands on Kiri: run, ps, exec, logs, stop, rm,
@@ -82,7 +82,7 @@ kiri compose -f <skill_dir>/templates/compose-smoke.yaml logs
 kiri compose -f <skill_dir>/templates/compose-smoke.yaml down
 ```
 
-Builds have two paths in 0.3.0:
+Builds have two paths in the current release:
 
 - `kiri build` uses **Forge** by default; `kiri builder use buildkit` switches back.
 - `docker build` / `docker buildx build` uses BuildKit in a Kiri container.

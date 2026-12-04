@@ -14,7 +14,7 @@ The skill does not hardcode a release version or documentation URLs as truth. On
 - **Safe operations:** explicit engine selection, context checks, smoke containers, token-free diagnostics and honest failure modes.
 - **Agent-ready:** one `kiri_brief.py` call returns stage, risks, next actions and verification; `SKILL.md` is a strict operating contract.
 - **Agent workflows:** create, test, debug and optimize loops share one planner, one engine context and one verification rule.
-- **0.3.0 coverage:** Forge builds, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` and `kiri storage` are covered alongside the stable Docker-compatible path.
+- **Current release coverage:** Forge builds, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` and `kiri storage` are covered alongside the stable Docker-compatible path.
 - **Declarative adoption:** `templates/project-adoption.yaml` plus `scripts/kiri_apply.py` cover greenfield, adding Kiri to an existing project, and migration with no hardcoded project assumptions.
 - **DevOps/infrastructure layer:** host baseline, reverse proxy, TLS, backups, observability, rollout and rollback, incident runbooks.
 - **Stage-aware:** install, upgrade, stopped engine, broken context, CI, incident, migration, live workload, idle and greenfield all have their own playbook.
@@ -73,6 +73,8 @@ curl -fsSL https://runkiri.com/install.sh | bash
 
 Set `SKILL_DIR` to the directory where the skill was installed (the Hermes path
 is shown as the default). Run the commands from the project you are adopting.
+In the rest of this README and in `SKILL.md`, `<skill_dir>` means the same
+directory; `$SKILL_DIR` is only the shell form of that path.
 
 ```bash
 export SKILL_DIR="${SKILL_DIR:-$HOME/.hermes/skills/software-development/kiri-container-runtime}"

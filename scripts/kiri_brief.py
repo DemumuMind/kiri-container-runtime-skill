@@ -5,7 +5,6 @@ Combines live upstream facts from kiri_facts.py with local engine signals.
 Stdlib only, cross-platform. Prints one JSON object. Never mutates state.
 """
 
-import importlib.util
 import json
 import os
 import platform
@@ -16,11 +15,8 @@ import sys
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPEC = importlib.util.spec_from_file_location("kiri_facts", os.path.join(HERE, "kiri_facts.py"))
-if SPEC is None or SPEC.loader is None:
-    raise RuntimeError("cannot load kiri_facts.py next to kiri_brief.py")
-facts = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(facts)
+sys.path.insert(0, HERE)
+import kiri_facts as facts  # noqa: E402  (local sibling module, no package)
 
 CI_KEYS = ("CI", "GITHUB_ACTIONS", "GITLAB_CI", "JENKINS_URL", "CIRCLECI", "BUILDKITE", "TEAMCITY_VERSION")
 SECRET_PATTERNS = (

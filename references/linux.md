@@ -43,7 +43,7 @@ sudo systemctl restart kiri
 kiri ps
 ```
 
-On Linux 0.3.0 `kiri update --check` checks the Kiri release and reports the installed version; it no longer forwards to `docker update`. Forge has its own updater:
+On Linux `kiri update --check` checks the Kiri release and reports the installed version; it no longer forwards to `docker update`. Forge has its own updater:
 
 ```bash
 kiri update --check

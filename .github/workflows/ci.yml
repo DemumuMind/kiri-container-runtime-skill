@@ -40,6 +40,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, yaml
           for path in (".github/workflows/ci.yml", ".github/workflows/source-watch.yml",
+                       ".github/workflows/kiri-smoke.yml", ".github/workflows/kiri-smoke-reusable.yml",
                        "templates/github-actions.yml", "templates/project-adoption.yaml"):
               yaml.safe_load(pathlib.Path(path).read_text())
               print(path, "ok")

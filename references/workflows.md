@@ -18,7 +18,7 @@ Signals: no `kiri` binary. Goal: install from the URL discovered by `kiri_facts.
 Signals: upstream version newer than local. Goal: upgrade without surprising restarts.
 1. Read release notes from `freshness.resolved_urls.release_api`.
 2. Install from the discovered installer. Existing containers keep running on the old engine after a Linux package upgrade.
-3. Restart the engine in a maintenance window: `sudo systemctl restart kiri` (Linux) or the platform equivalent. On Windows 0.3.0, the update may stop containers whose restart policy is `no`; start them again afterwards.
+3. Restart the engine in a maintenance window: `sudo systemctl restart kiri` (Linux) or the platform equivalent. On Windows, the update may stop containers whose restart policy is `no`; start them again afterwards.
 4. Re-run the brief. Criterion: `comparison.update_available` is false and smoke test passes.
 
 ## engine_stopped

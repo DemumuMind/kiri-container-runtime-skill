@@ -15,7 +15,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import kiri_apply  # noqa: E402
 
-CONTRACT = ROOT / "templates" / "project-adoption.yaml"
 DEFAULT_OVERLAY = "docker-compose.kiri.yaml"
 UNRESOLVED_COMPOSE = "<compose file>"
 
@@ -29,7 +28,7 @@ def project_name(project):
 
 
 def adoption_plan(project, image, port, compose=None, migration_target=None):
-    contract = kiri_apply.parse_yaml(CONTRACT.read_text())
+    contract = kiri_apply.parse_yaml(kiri_apply.TEMPLATE.read_text())
     values = {
         "image": image,
         "port": port,

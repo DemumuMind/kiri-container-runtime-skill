@@ -2,9 +2,9 @@
 
 Source of truth: the live `cli_docs` and `features_docs` URLs returned by
 `<skill_dir>/scripts/kiri_facts.py`, plus the local `kiri --help`. The table
-below is verified on Linux 0.3.0; use the live docs for macOS and Windows.
+below is verified on Linux at the last audit; use the live docs for macOS and Windows.
 
-| Capability | Linux 0.3.0 | Notes |
+| Capability | Linux (last audit) | Notes |
 |---|---|---|
 | Docker verbs (`run`, `ps`, `exec`, `logs`, `build`, `compose`, `pull`, `images`) | yes | `docker --context kiri` or `kiri ...` |
 | `kiri start` / `kiri engine start\|stop\|restart\|status` | yes | Engine lifecycle; `--json` for status |
@@ -46,4 +46,4 @@ run on the host kernel.
 - `docker build --add-host name:host-gateway` can fail with the docker-container BuildKit driver. On Linux use the bridge gateway address (`172.18.0.1` by default) or `DOCKER_BUILDKIT=0`.
 - GPU support is absent on every platform.
 - A `kiri`-group member is root-equivalent on Linux. On Mac, all containers share one VM; that VM is a real wall against the host, but containers inside it are not isolated from each other beyond normal Linux primitives.
-- `kiri build` uses Forge by default in 0.3.0; plain `docker build` still uses BuildKit. Check `kiri builder` before relying on BuildKit cache behavior.
+- `kiri build` uses Forge by default; plain `docker build` still uses BuildKit. Check `kiri builder` before relying on BuildKit cache behavior.

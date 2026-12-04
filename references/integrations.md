@@ -6,7 +6,7 @@ Use these patterns when Kiri is one part of a larger system. The live docs in th
 
 - Keep one compose file per project at the repo root: `docker-compose.yml` or `compose.yaml`.
 - Name projects explicitly: `docker --context kiri compose -p <project> ...`. This prevents collisions when several projects share a host.
-- Keep `.env` in the project, never in the skill, and never commit it.
+- Keep runtime secrets in the skill's `.env` (or the file named by `KIRI_ENV_FILE`); a project `.env` is for application config only, never for skill tokens. Never commit either file.
 - Prefer named volumes for persistent data and bind mounts only for source code.
 
 ## Multi-project host
@@ -49,7 +49,7 @@ The Linux service links `/run/docker.sock` to Kiri's socket only while no other 
 
 ## Builds
 
-- `docker --context kiri build` uses BuildKit through a Kiri builder container; `kiri build` uses Forge by default in 0.3.0.
+- `docker --context kiri build` uses BuildKit through a Kiri builder container; `kiri build` uses Forge by default.
 - `kiri builder` shows which builder `kiri build` uses; `kiri build-with` controls plain `docker build`.
 - For `--add-host name:host-gateway`, see `references/failures.md`.
 - Verify a built image by running it, not only by a successful build log.

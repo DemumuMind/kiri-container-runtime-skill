@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
 description: Build, test, debug and optimize containerized apps on Kiri.
-version: 1.3.1
+version: 1.3.2
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -36,6 +36,9 @@ Don't use for Docker Desktop or OrbStack internals, general Kubernetes administr
 4. **Finish with `verification`.** A task is not done until the listed checks pass. Never claim success from a command that was not run.
 5. **Ask only when the brief cannot answer:** a value only the operator holds (image, port, credentials) or an irreversible external action (public share, deletion, deploy). Assume everything else.
 6. **Degraded mode is honest mode.** If `freshness.mode` is `degraded`, name the failed sources and rely on local `kiri --help` only.
+
+In shell examples, `$SKILL_DIR` is the same directory as `<skill_dir>`; set it
+once in the project shell and keep the placeholder in prose.
 
 ## Task workflows
 
@@ -108,7 +111,7 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 | Container lifecycle | `docker --context kiri run\|ps\|logs\|exec\|stop\|rm ...` | Docker CLI aimed at Kiri's socket |
 | Compose | `docker --context kiri compose -p <project> -f <file> ...` | Always name the project on shared hosts |
 | Task plan | `python3 <skill_dir>/scripts/kiri_workflow.py --task <create\|test\|debug\|optimize> --project <path>` | JSON steps with gates; plan only |
-| Builds | `docker --context kiri build ...` (BuildKit) or `kiri build` (Forge, 0.3.0 default) | Check `kiri builder`; add `--load` with BuildKit when the image must be runnable |
+| Builds | `docker --context kiri build ...` (BuildKit) or `kiri build` (Forge, current default) | Check `kiri builder`; add `--load` with BuildKit when the image must be runnable |
 | Kiri features | `kiri share\|k8s\|machine\|diag\|engine\|doctor\|scan\|registry\|storage\|forge\|build-with` | Native verbs; verify platform in live docs |
 | Context repair | `bash <skill_dir>/scripts/kiri-context.sh` | Linux/systemd; macOS uses `kiri setup` |
 | Health | `bash <skill_dir>/scripts/kiri-doctor.sh` | Real smoke container, fail=0 |
@@ -151,8 +154,8 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - **`DOCKER_HOST` overrides contexts.** Unset it or pass `--context kiri` on every call. `kiri <docker-command>` clears `DOCKER_CONTEXT` and forces Kiri's socket.
 - **The Linux package does not run `kiri setup`.** Create the `kiri` context once; the engine socket is `/run/kiri/docker.sock`.
 - **`kiri` group membership is not retroactive.** A new login is required after `usermod -aG kiri`; the group is root-equivalent.
-- **`kiri update --check` checks the Kiri release on Linux 0.3.0.** It reports the installed version; `kiri update --forge` updates Forge separately. Use `kiri_facts.py` for a source-backed comparison.
-- **`kiri build` uses Forge by default in 0.3.0; `docker build` uses BuildKit.** Check `kiri builder`; use `kiri builder use buildkit` to switch `kiri build` back, and add `--load` to BuildKit builds that must be runnable.
+- **`kiri update --check` checks the Kiri release on Linux.** It reports the installed version; `kiri update --forge` updates Forge separately. Use `kiri_facts.py` for a source-backed comparison.
+- **`kiri build` uses Forge by default; `docker build` uses BuildKit.** Check `kiri builder`; use `kiri builder use buildkit` to switch `kiri build` back, and add `--load` to BuildKit builds that must be runnable.
 - **`--add-host name:host-gateway` can fail with BuildKit's docker-container driver.** Use the bridge gateway address directly or `DOCKER_BUILDKIT=0`.
 - **The help text is platform-specific.** Do not infer macOS or Windows support from the Linux help; resolve the live platform matrix from `freshness.resolved_urls`.
 - **A `docker build` that reports success does not guarantee a local image.** With the BuildKit docker-container driver, the result stays in build cache unless the build uses `--load` (or `--output type=docker`); a following `docker run <tag>` then tries to pull that tag and fails. Add `--load` to every candidate-image build and verify with `docker image inspect <tag>`. This is the exact gap a staged release gate hits after its build step looks green.
