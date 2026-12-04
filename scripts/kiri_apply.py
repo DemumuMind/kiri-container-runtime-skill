@@ -111,7 +111,6 @@ def detect(project):
         "has_compose": compose is not None,
         "has_dockerfile": (root / "Dockerfile").exists(),
         "has_package_json": (root / "package.json").exists(),
-        "has_compose": compose is not None,
         "no_compose": compose is None,
         "no_dockerfile": not (root / "Dockerfile").exists(),
         "no_package_json": not (root / "package.json").exists(),
@@ -131,7 +130,23 @@ def detect(project):
     return signals
 
 
-def auto_mode(signals):
+def profile_matches(profile, signals):
+    detect = profile.get("detect", {})
+    rules = detect.get("any", []) if isinstance(detect, dict) else []
+    if isinstance(rules, str):
+        rules = [rules]
+    return any(bool(signals.get(rule)) for rule in rules) if rules else False
+
+
+def auto_mode(signals, contract=None):
+    profiles = (contract or {}).get("profiles", {})
+    if profiles:
+        for name in ("migrate", "adopt", "greenfield"):
+            profile = profiles.get(name)
+            if profile and profile_matches(profile, signals):
+                return name
+
+    # Fallback for callers that only pass signals (tests, older integrations).
     if signals["has_other_runtime_reference"]:
         return "migrate"
     if signals["has_compose"] or signals["has_dockerfile"] or signals["has_package_json"]:
@@ -158,7 +173,7 @@ def project_name(project):
 
 def build_plan(mode, project, values, contract):
     signals = detect(project)
-    selected = mode if mode != "auto" else auto_mode(signals)
+    selected = mode if mode != "auto" else auto_mode(signals, contract)
     profile = contract.get("profiles", {}).get(selected)
     if not profile:
         raise SystemExit(f"unknown profile: {selected}")
@@ -166,6 +181,7 @@ def build_plan(mode, project, values, contract):
     defaults = contract.get("defaults", {})
     resolved_values = dict(values)
     resolved_values.setdefault("project", project_name(project))
+    resolved_values.setdefault("compose", compose or "")
     blockers = [name for name in profile.get("required_values", []) if not resolved_values.get(name)]
     steps = []
     for step in profile.get("steps", []):
@@ -173,10 +189,14 @@ def build_plan(mode, project, values, contract):
         if "command" in entry:
             entry["command"] = resolve_command(entry["command"], resolved_values, project, compose)
         steps.append(entry)
+    verification_source = profile.get("verification", contract.get("verification", []))
     verification = [
         resolve_command(item, resolved_values, project, compose)
-        for item in contract.get("verification", [])
+        for item in verification_source
     ]
+    artifacts = [defaults.get("config_file", "kiri.project.yaml")]
+    if selected == "greenfield":
+        artifacts.append(defaults.get("overlay_file", "docker-compose.kiri.yaml"))
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "contract": contract.get("name"),
@@ -190,7 +210,7 @@ def build_plan(mode, project, values, contract):
         "steps": steps,
         "safety": contract.get("safety", {}),
         "verification": verification,
-        "artifacts": [defaults.get("config_file", "kiri.project.yaml")],
+        "artifacts": artifacts,
     }
 
 

@@ -43,9 +43,11 @@ sudo systemctl restart kiri
 kiri ps
 ```
 
-On some Linux builds `kiri update --check` forwards to `docker update` and errors instead of checking releases. Check the installed version against the official feed directly:
+On Linux 0.3.0 `kiri update --check` checks the Kiri release and reports the installed version; it no longer forwards to `docker update`. Forge has its own updater:
 
 ```bash
+kiri update --check
+kiri update --forge       # update kiri-forge separately
 dpkg-query -W -f='${Version}\n' kiri
 curl -fsSL https://download.runkiri.com/SHA256SUMS-linux
 curl -fsSL https://api.github.com/repos/libracoder/kiri/releases/latest

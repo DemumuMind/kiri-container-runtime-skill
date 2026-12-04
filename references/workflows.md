@@ -13,8 +13,8 @@ Signals: no `kiri` binary. Goal: install from the URL discovered by `kiri_facts.
 
 Signals: upstream version newer than local. Goal: upgrade without surprising restarts.
 1. Read release notes from `freshness.resolved_urls.release_api`.
-2. Install from the discovered installer. Existing containers keep running on the old engine after a package upgrade.
-3. Restart the engine in a maintenance window: `sudo systemctl restart kiri` (Linux) or the platform equivalent.
+2. Install from the discovered installer. Existing containers keep running on the old engine after a Linux package upgrade.
+3. Restart the engine in a maintenance window: `sudo systemctl restart kiri` (Linux) or the platform equivalent. On Windows 0.3.0, the update may stop containers whose restart policy is `no`; start them again afterwards.
 4. Re-run the brief. Criterion: `comparison.update_available` is false and smoke test passes.
 
 ## engine_stopped
@@ -35,10 +35,10 @@ Signals: engine active but `docker --context kiri info` does not report Kiri.
 ## ci_runner
 
 Signals: `CI` or provider env var. Goal: reproducible, ephemeral verification.
-1. Use `templates/github-actions.yml` as the skeleton; adapt platform and install method.
+1. Use `templates/github-actions.yml` as the skeleton; it checks the skill into `.kiri-skill`, sets `SKILL_DIR`, installs Kiri, creates the `kiri` context and runs the skill tests.
 2. Run `python3 <skill_dir>/scripts/kiri_brief.py` and fail the job if `stage` is `engine_unreachable`, `engine_stopped` or `incident`.
 3. Run the smoke container before workload steps.
-4. Tear down in an `always` step: `docker --context kiri compose -f templates/compose-smoke.yaml down`.
+4. Tear down in an `always` step: `docker --context kiri compose -f <skill_dir>/templates/compose-smoke.yaml down`.
 5. Criterion: job passes with no lingering container or network.
 
 ## incident
@@ -78,7 +78,7 @@ Signals: images exist, no running containers. Goal: prove the runtime, then star
 ## greenfield
 
 Signals: no images or containers. Goal: start from a checked template.
-1. Copy `templates/compose-smoke.yaml`, set names, image and ports.
+1. Copy `<skill_dir>/templates/compose-smoke.yaml`, set names, image and ports.
 2. `docker --context kiri compose -f <file> up -d`.
 3. Verify with the brief's `verification` list.
 4. Criterion: smoke output present and teardown clean.

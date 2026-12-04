@@ -19,19 +19,19 @@ Generated contracts land in the target project, while the scripts stay in the sk
 | Mode | When | Required values | What is written |
 | --- | --- | --- | --- |
 | `greenfield` | no compose, Dockerfile or package.json | `image`, `port` | `kiri.project.yaml`, `docker-compose.kiri.yaml` |
-| `adopt` | existing compose/Dockerfile/package.json | none | `kiri.project.yaml` |
-| `migrate` | references to OrbStack/Docker Desktop/Podman/containerd | `migration_target` | `kiri.project.yaml` |
+| `adopt` | existing compose/Dockerfile/package.json | `compose` (detected automatically when a compose file exists) | `kiri.project.yaml` |
+| `migrate` | references to OrbStack/Docker Desktop/Podman/containerd | `migration_target`, `compose` | `kiri.project.yaml` |
 
-Detection priority: `migrate` > `adopt` > `greenfield`. Override with `--mode`.
+Detection priority: `migrate` > `adopt` > `greenfield`. The rules live in each profile's `detect.any` block; `kiri_apply.py` evaluates those rules, so changing the contract changes detection without editing the script. Override with `--mode`.
 
 ## Agent workflow
 
 1. Run the brief first: `python3 <skill_dir>/scripts/kiri_brief.py`.
 2. Run `kiri_apply.py --project <path> --mode auto` and read `plan.mode`, `plan.blockers` and `plan.steps`.
-3. Ask the operator only for values in `plan.blockers` or in `safety.ask_only`. Never ask which mode — detection answers it.
+3. Ask the operator only for values in `plan.blockers` or in `safety.ask_only`. Never ask which mode — detection answers it. `adopt` and `migrate` require a compose path; it is filled automatically when a compose file is detected, otherwise the plan names it as a blocker.
 4. Run `kiri_apply.py ... --write` once blockers are resolved.
 5. Execute `plan.steps` in order. Each step has a `gate`: a checkable completion criterion.
-6. Run `plan.verification` plus the brief's `verification`. Report stage and commands actually run.
+6. Run the profile-specific `plan.verification` plus the brief's `verification`. Report stage and commands actually run. Adopt/migrate verification uses the existing compose file; only greenfield uses `docker-compose.kiri.yaml`.
 
 ## Safety rules from the YAML
 
@@ -39,6 +39,7 @@ Detection priority: `migrate` > `adopt` > `greenfield`. Override with `--mode`.
 - Never change the system default Docker context without explicit consent.
 - Never expose an unauthenticated service through `kiri share`.
 - Never run `compose down` without a project name on a shared host.
+- On Linux use `docker save`/`docker load` between the old engine and Kiri; `kiri import --list` is the macOS path.
 
 `--force` is only for files this tool created. For existing project files, present the intended change and get a decision.
 

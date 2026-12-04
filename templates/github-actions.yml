@@ -1,5 +1,6 @@
-# Kiri smoke job. Resolve the installer URL from the brief's discovery on first use.
-# Adapt the platform runner; verify current flags in the live docs.
+# Kiri smoke job. Installs Kiri, checks out the skill, runs the skill tests,
+# then proves the engine with a real container and a Compose stack.
+# Adapt the runner image if you need a different Linux distribution.
 name: kiri-smoke
 
 on:
@@ -7,18 +8,53 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: kiri-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SKILL_DIR: ${{ github.workspace }}/.kiri-skill
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the project
+        uses: actions/checkout@v7
+
+      - name: Check out the Kiri skill
+        uses: actions/checkout@v7
+        with:
+          repository: DemumuMind/kiri-container-runtime-skill
+          path: .kiri-skill
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
 
       - name: Install Kiri
-        run: curl -fsSL https://runkiri.com/install.sh | bash
+        run: |
+          curl -fsSL https://runkiri.com/install.sh | bash
+          sudo systemctl enable --now kiri
+          timeout 20 bash -c 'until [ -S /run/kiri/docker.sock ]; do sleep 1; done'
+          # The runner is ephemeral; this avoids a new login just for group membership.
+          sudo chmod 666 /run/kiri/docker.sock
 
-      - name: Resolve brief
+      - name: Create the Kiri context
+        run: bash "$SKILL_DIR/scripts/kiri-context.sh"
+
+      - name: Run the skill tests
+        run: python3 -m unittest discover -s "$SKILL_DIR/tests" -q
+
+      - name: Resolve the brief
         id: brief
-        run: python3 scripts/kiri_brief.py > brief.json
+        run: python3 "$SKILL_DIR/scripts/kiri_brief.py" > brief.json
 
       - name: Fail on blocker stages
         run: |
@@ -36,10 +72,10 @@ jobs:
       - name: Smoke workload
         run: |
           docker --context kiri run --rm alpine echo KIRI_OK
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f templates/compose-smoke.yaml up -d
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f templates/compose-smoke.yaml logs
+          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" up -d
+          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" logs
 
       - name: Teardown
         if: always()
         run: |
-          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f templates/compose-smoke.yaml down --remove-orphans || true
+          docker --context kiri compose -p ci-${GITHUB_RUN_ID} -f "$SKILL_DIR/templates/compose-smoke.yaml" down --remove-orphans || true

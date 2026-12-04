@@ -36,6 +36,41 @@ class AdoptionTests(unittest.TestCase):
             (root / "README.md").write_text("moved from OrbStack\n")
             self.assertEqual(apply_module.auto_mode(apply_module.detect(root)), "migrate")
 
+    def test_contract_detection_and_profile_verification(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            plan = apply_module.build_plan("auto", folder, {"image": "nginx:alpine", "port": "8080"}, self.contract)
+            self.assertEqual(plan["mode"], "greenfield")
+            self.assertIn("docker-compose.kiri.yaml", plan["artifacts"])
+
+            (root / "docker-compose.yml").write_text("services: {}\n")
+            plan = apply_module.build_plan("auto", folder, {}, self.contract)
+            self.assertEqual(plan["mode"], "adopt")
+            self.assertIn("compose", plan["required_values"])
+            self.assertTrue(any("docker-compose.yml" in item for item in plan["verification"]))
+            self.assertFalse(any("docker-compose.kiri.yaml" in item for item in plan["verification"]))
+
+            (root / "README.md").write_text("moved from OrbStack\n")
+            plan = apply_module.build_plan("auto", folder, {"migration_target": "orbstack"}, self.contract)
+            self.assertEqual(plan["mode"], "migrate")
+            self.assertEqual(plan["blockers"], [])
+            inventory = next(step for step in plan["steps"] if step["name"] == "Inventory current engine and workloads")
+            self.assertIn("Linux", inventory["notes"])
+
+    def test_adopt_requires_compose_when_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "package.json").write_text("{}\n")
+            plan = apply_module.build_plan("auto", folder, {}, self.contract)
+            self.assertEqual(plan["mode"], "adopt")
+            self.assertIn("compose", plan["blockers"])
+
+    def test_context_switch_requires_consent(self):
+        self.assertIn(
+            "system default context change",
+            self.contract["safety"]["ask_only"],
+        )
+
     def test_greenfield_plan_and_write(self):
         with tempfile.TemporaryDirectory() as folder:
             values = {"image": "nginx:alpine", "port": "8080", "project": "demo"}

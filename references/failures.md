@@ -7,7 +7,8 @@ Read the brief first. Then find the symptom below, run the named check, apply th
 | `context "kiri": context not found` | `docker context ls` | `bash <skill_dir>/scripts/kiri-context.sh` | `docker --context kiri info` reports Kiri |
 | `permission denied` on socket | `id -nG` on Linux; brief `signals.group_ok` | New login after `usermod -aG kiri`, or use sudo | Brief `signals.group_ok` true |
 | Commands hit Docker Desktop / another engine | `echo $DOCKER_HOST`; `ls -l /run/docker.sock` | Unset `DOCKER_HOST`, pass `--context kiri`, or use `kiri <docker-command>` | `docker --context kiri info` reports Kiri |
-| `kiri update --check` errors as docker update | Live release API from brief | Use `<skill_dir>/scripts/kiri_facts.py` version comparison | `freshness.upstream_version` populated |
+| `kiri update --check` reports an older version than the release feed | `kiri_facts.py` local/upstream comparison | Install from the discovered installer; `kiri update --forge` updates Forge only | `comparison.update_available` false |
+| `kiri build` cache behaves differently than BuildKit | `kiri builder` | Forge is the 0.3.0 default; use `kiri builder use buildkit` when BuildKit cache semantics are required | `kiri builder` reports the intended builder |
 | `host-gateway is not supported` during build | Build command contains `--add-host ...:host-gateway` | Use the bridge gateway address directly or `DOCKER_BUILDKIT=0` | `docker --context kiri build` completes |
 | Port already allocated | `docker --context kiri ps -a --format '{{.Names}} {{.Ports}}'` | Stop the conflicting container or change host port | `docker --context kiri ps` shows expected mapping |
 | Compose network drift / service not found | `docker --context kiri compose -f <file> ps` | Recreate with `up -d --force-recreate` only for the affected project | `compose ps` healthy |

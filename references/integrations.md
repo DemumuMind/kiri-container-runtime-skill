@@ -20,13 +20,14 @@ Use these patterns when Kiri is one part of a larger system. The live docs in th
 
 ## CI
 
-`templates/github-actions.yml` is the minimal skeleton. Rules:
+`templates/github-actions.yml` is the working skeleton: it checks the skill out into `.kiri-skill`, sets `SKILL_DIR`, installs Kiri, creates the `kiri` context, runs the skill tests, then runs the smoke container and Compose stack. Rules:
 
 1. Run the brief immediately after install.
 2. Fail early on `engine_stopped`, `engine_unreachable` or `incident`.
 3. Use one `-p` name per job to avoid runner collisions.
 4. Always tear down in an `always` step.
 5. Never put secrets in compose files; use CI env vars.
+6. Pass `GITHUB_TOKEN` to the brief so source resolution does not hit the anonymous API limit.
 
 ## SDKs and tooling that ignore contexts
 
@@ -46,8 +47,8 @@ The Linux service links `/run/docker.sock` to Kiri's socket only while no other 
 
 ## Builds
 
-- `docker --context kiri build` uses BuildKit through a Kiri builder container.
-- `kiri build-with` reports/sets which builder plain `docker build` uses.
+- `docker --context kiri build` uses BuildKit through a Kiri builder container; `kiri build` uses Forge by default in 0.3.0.
+- `kiri builder` shows which builder `kiri build` uses; `kiri build-with` controls plain `docker build`.
 - For `--add-host name:host-gateway`, see `references/failures.md`.
 - Verify a built image by running it, not only by a successful build log.
 

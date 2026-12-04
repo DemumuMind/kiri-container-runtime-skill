@@ -13,6 +13,7 @@
 - **Разные платформы:** Linux работает на ядре хоста, macOS — в небольшой VM, Windows — внутри WSL2. Актуальная матрица команд берется из живой документации.
 - **Безопасные операции:** явный выбор движка, проверка контекста, smoke-контейнеры, диагностика без токенов и честные режимы отказов.
 - **Готов к агентам:** один вызов `kiri_brief.py` возвращает стадию, риски, следующие действия и проверки; `SKILL.md` — жёсткий контракт.
+- **Покрытие 0.3.0:** сборки Forge, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` и `kiri storage` — вместе со стабильным Docker-совместимым путём.
 - **Декларативная адаптация:** `templates/project-adoption.yaml` и `scripts/kiri_apply.py` покрывают новый проект, добавление Kiri в существующий и миграцию без захардкоженных путей.
 - **DevOps/инфраструктура:** базовый хост, reverse proxy, TLS, бэкапы, наблюдаемость, rollout и rollback, incident-ранбуки.
 - **Учитывает стадию:** install, upgrade, остановленный движок, сломанный контекст, CI, инцидент, миграция, живая нагрузка, простой и пустой хост — у каждого свой playbook.
@@ -54,21 +55,26 @@ curl -fsSL https://runkiri.com/install.sh | bash
 
 ## Быстрый старт
 
+Задайте `SKILL_DIR` — каталог, куда установлен навык (путь Hermes показан по
+умолчанию). Команды запускаются из каталога проекта, который адаптируете.
+
 ```bash
+export SKILL_DIR="${SKILL_DIR:-$HOME/.hermes/skills/software-development/kiri-container-runtime}"
+
 # 1. Один вызов — полная картина: стадия, риски, действия, проверки
-python3 scripts/kiri_brief.py
+python3 "$SKILL_DIR/scripts/kiri_brief.py"
 
 # 2. Глубокая проверка источников при необходимости
-python3 scripts/kiri_facts.py
+python3 "$SKILL_DIR/scripts/kiri_facts.py"
 
 # 2b. План адаптации проекта (новый / добавление / миграция)
-python3 scripts/kiri_apply.py --project . --mode auto
+python3 "$SKILL_DIR/scripts/kiri_apply.py" --project . --mode auto
 # добавьте --write после закрытия блокирующих значений
 
 # 3. Работа через контекст kiri
 docker --context kiri run --rm alpine echo KIRI_OK
-docker --context kiri compose -f templates/compose-smoke.yaml up -d
-docker --context kiri compose -f templates/compose-smoke.yaml down
+docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" up -d
+docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 ```
 
 Агент читает сначала `stage`, выполняет `next_actions` по порядку и заканчивает `verification`. Вопрос оператору задаётся только тогда, когда brief не знает значение (образ, порт, ключи), или перед необратимым внешним действием.
@@ -104,7 +110,7 @@ docker --context kiri compose -f templates/compose-smoke.yaml down
 
 Единственная константа — идентификатор репозитория Kiri на GitHub (`KIRI_BOOTSTRAP_REPO`, при переезде репозитория переменная окружения меняет его). Из его метаданных навык берет домашнюю страницу, ветку и API релизов; со страницы — ссылки на документацию, установщик и контрольные суммы. Каждый источник хешируется, адреса печатаются в `discovery.resolved_urls`, а версия сравнивается с локальной.
 
-Если репозиторий переехал или добавил новую версию, правки в навыке не нужны. Если найденная CLI-ссылка начинает отдавать 404, resolver пробует docs-поддомен и `/cli/` на том же хосте, прежде чем уйти в `degraded`. Если недоступен сам bootstrap — режим `degraded` называет конкретный источник, и ответ опирается только на локальный `kiri --help`.
+Если репозиторий переехал или добавил новую версию, правки в навыке не нужны. Если найденная CLI-ссылка начинает отдавать 404, resolver пробует docs-поддомен, `/docs/cli/` и `/cli/` на том же хосте, прежде чем уйти в `degraded`. Если недоступен сам bootstrap — режим `degraded` называет конкретный источник, и ответ опирается только на локальный `kiri --help`.
 
 ## DevOps и инфраструктура
 

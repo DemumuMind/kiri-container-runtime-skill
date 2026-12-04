@@ -1,41 +1,56 @@
-# Kiri CLI reference — pattern snapshot
+# Kiri CLI reference — 0.3.0 pattern snapshot
 
 Patterns, not truth. Resolve the current verb list and platform matrix with
-`python3 scripts/kiri_facts.py` and `https://docs.runkiri.com/cli/` before acting.
+`python3 <skill_dir>/scripts/kiri_facts.py` and the `cli_docs`/`features_docs`
+URLs it returns. The local `kiri --help` is the final check for a Linux host.
 Two classes of commands:
 
-1. **Docker verbs** — `kiri run`, `kiri ps`, `kiri exec`, `kiri logs`, `kiri build`, `kiri compose`, `kiri pull`, `kiri images`, etc. The `kiri` binary sets `DOCKER_HOST` to Kiri's socket, removes `DOCKER_CONTEXT`, then executes the Docker CLI. They accept all normal Docker flags.
+1. **Docker verbs** — `kiri run`, `kiri ps`, `kiri exec`, `kiri logs`, `kiri build`, `kiri compose`, `kiri pull`, `kiri images`, etc. The `kiri` binary sets `DOCKER_HOST` to Kiri's socket, clears `DOCKER_CONTEXT`, then executes the Docker CLI. They accept normal Docker flags.
 2. **Kiri-native verbs** — the rest of the list below.
 
-## Full verb map from `kiri --help`
+## Verb map from `kiri --help` (Linux 0.3.0)
 
 ```text
 kiri COMMAND            Docker's commands on Kiri: run, ps, exec, logs, stop, rm,
                         images, pull, build, compose, ...
+kiri start              start Kiri after a Stop (the window's Start)
+kiri engine start | stop | restart | status [--json]
+                        start, stop, restart or inspect Kiri's engine
 kiri daemon             the engine; serves the Docker Engine API on Kiri's socket
 kiri bridge [--socket PATH]      WSL2 endpoint of kiri-win.exe
-kiri ui [--start] [--view containers|images|volumes|networks]
-                        the window; Linux full x86-64 package only
-kiri setup [--use] [--no-agent] | kiri setup --uninstall
-                        Mac setup
-kiri build-with [docker|kiri]    which builder plain `docker build` uses
-kiri update [--check]            see live docs; Linux builds may forward to docker update
-kiri diag logs [-f] [--ui|--engine|--cli] [--errors] [--op ID] [-n N]
+kiri ui [--start] [--view containers|images|volumes|networks|builds]
+                        the window
+kiri build-with [docker|kiri|status]
+                        which builder plain `docker build` uses
+kiri builder [use forge|buildkit | check | update]
+                        which builder `kiri build` uses; Forge updates
+kiri forge [check | update | ARGS...]
+                        Forge (kiri-forge) updates and standalone CLI
+kiri domains [set [--http N] [--https N] | reset]
+                        the *.kiri.local routers' ports
+kiri storage [status | reclaim]
+                        storage location, disk usage, VM disk reclaim
+kiri registry [insecure|mirror] [list | add X... | remove X...]
+                        daemon.json insecure registries and Docker Hub mirrors
+kiri scan [--json] [--history] <image>
+                        known vulnerabilities in an image, via Grype
+kiri update --check | --forge [-y|--yes]
+                        check for a newer Kiri or update Forge
+kiri doctor [--json]    whether Kiri works here, and what to run when a part doesn't
+kiri diag logs [-f] [--ui|--engine|--cli] [--errors] [-n N]
 kiri diag report [--out PATH] [--send]
 kiri PORT [NAME]        share a local port; same as `kiri share PORT`
 kiri share PORT|CONTAINER [--name N] | share login | logout | status
                         share reserve NAME | names | release NAME
-kiri k8s start [--use] | stop | status | delete | set [--lan on|off] [--tls-san NAME,...] [--port N]
+kiri k8s start [--use] | stop | status | delete | set [--lan on|off] [--tls-san NAME,...] [--port N] [--version TAG|default] [--k3s-arg ARG]... [--clear-k3s-args]
 kiri usb [list] | attach DEVICE | detach DEVICE | helper remove
-kiri machine create NAME [--distro D] [--systemd] | list | shell NAME [-- CMD...]
-                        | start | stop | restart | delete NAME
-kiri import [orbstack | desktop-linux] [--list | [--force] [image|volume|container NAME]]
-                        Mac only
-kiri bench [--runs N] [--image IMAGE] [--network none|bridge]   Mac only
-kiri boot [--console] [--pings N]                                Mac only
+kiri machine create NAME [--distro D] | list | shell NAME | stop | delete NAME
 kiri raw run [--rm] [-e KEY=VALUE]... IMAGE [COMMAND...]
 kiri raw pull IMAGE | raw images | raw rmi IMAGE...
 ```
+
+`kiri setup`, `kiri import`, `kiri bench` and `kiri boot` are platform-specific
+(Mac-oriented). Do not infer them from the Linux help text.
 
 ## Docker verbs in practice
 
@@ -61,27 +76,36 @@ kiri stop web && kiri rm web
 Compose (up/down/ps/logs/exec):
 
 ```bash
-kiri compose -f templates/compose-smoke.yaml up -d
-kiri compose -f templates/compose-smoke.yaml ps
-kiri compose -f templates/compose-smoke.yaml logs
-kiri compose -f templates/compose-smoke.yaml down
+kiri compose -f <skill_dir>/templates/compose-smoke.yaml up -d
+kiri compose -f <skill_dir>/templates/compose-smoke.yaml ps
+kiri compose -f <skill_dir>/templates/compose-smoke.yaml logs
+kiri compose -f <skill_dir>/templates/compose-smoke.yaml down
 ```
 
-Builds use BuildKit in a Kiri container (docker-container driver):
+Builds have two paths in 0.3.0:
+
+- `kiri build` uses **Forge** by default; `kiri builder use buildkit` switches back.
+- `docker build` / `docker buildx build` uses BuildKit in a Kiri container.
 
 ```bash
 kiri build -t myapp .
-kiri build-with            # report which builder plain `docker build` uses
-kiri build-with kiri       # force all builds to Kiri
+kiri builder              # Forge vs BuildKit for `kiri build`
+kiri builder use buildkit # switch `kiri build` back to BuildKit
+kiri build-with           # which builder plain `docker build` uses
+kiri build-with kiri      # force plain `docker build` onto Kiri's builder
 ```
+
+When a candidate image must be runnable after a `docker build`, add `--load` and verify with `docker image inspect`, because BuildKit's docker-container driver can leave the result in cache.
 
 ## Native verbs worth knowing
 
+- `kiri doctor --json` checks the install; `kiri engine status --json` inspects the engine without waking a sleeping VM.
+- `kiri scan <image>` scans an image with Grype; `kiri registry` edits insecure registries and mirrors; `kiri storage reclaim` frees disk space.
 - `kiri share 3000` exposes a local port at a random `runkiri.cloud` address; `--name myapp` uses a reserved name. `share status --json` reports active shares. This is a public endpoint — do not expose a service with credentials or an unauthenticated admin panel.
 - `kiri k8s start --use` starts a single-node k3s cluster in one container, ready in about 20 seconds, and installs a `kiri` kubectl context. It is not a CRI runtime for an external kubelet.
 - `kiri machine create dev --distro ubuntu` creates a long-lived Linux machine; `machine shell dev` opens a shell in it.
 - `kiri diag logs --errors -n 50` shows warnings and errors from the engine and CLI. `kiri diag report --out <path>` collects a redacted bundle; `--send` also uploads it.
-- `kiri bench` and `kiri import` appear in the Linux help text but are Mac-only per the official platform table.
+- `kiri update --check` reports the installed Kiri version and available updates; `kiri update --forge` updates Forge separately.
 
 ## Unsupported or absent on Linux
 
@@ -89,4 +113,4 @@ kiri build-with kiri       # force all builds to Kiri
 - Kiri is not a CRI runtime; `kiri k8s` is a bundled k3s, not a general kubelet backend.
 - The `kiri` group is root-equivalent — treat it like the old `docker` group.
 
-Detailed flags live in the local Docker CLI help (`kiri run --help` prints `docker run` help). Current feature matrix: `https://github.com/libracoder/kiri/blob/main/docs/features.md`.
+Detailed flags live in the local Docker CLI help (`kiri run --help` prints `docker run` help). Current feature matrix: the `features_docs` URL from `kiri_facts.py`; do not treat this file as the authority.

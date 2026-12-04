@@ -23,16 +23,21 @@ profiles:
     steps:
       - name: Resolve live facts
         command: python3 <skill_dir>/scripts/kiri_brief.py
-        gate: stage is not install_required or engine_stopped
+        gate: stage is not install_required and not engine_stopped
       - name: Write project contract
         command: python3 <skill_dir>/scripts/kiri_apply.py --mode greenfield --project . --write --image IMAGE --port PORT
-        gate: kiri.project.yaml exists
+        gate: kiri.project.yaml and docker-compose.kiri.yaml exist
       - name: Bring up the stack
         command: docker --context kiri compose -p PROJECT -f docker-compose.kiri.yaml up -d
         gate: compose ps shows expected services
       - name: Verify with the brief
         command: python3 <skill_dir>/scripts/kiri_brief.py
         gate: stage is ready_idle or workload_running
+    verification:
+      - python3 <skill_dir>/scripts/kiri_brief.py
+      - bash <skill_dir>/scripts/kiri-doctor.sh
+      - docker --context kiri info --format "{{.ServerVersion}} {{.OperatingSystem}}"
+      - docker --context kiri compose -p PROJECT -f docker-compose.kiri.yaml ps
   adopt:
     intent: Add Kiri to an existing project without rewriting its files.
     detect:
@@ -40,11 +45,12 @@ profiles:
         - has_compose
         - has_dockerfile
         - has_package_json
-    required_values: []
+    required_values:
+      - compose
     steps:
       - name: Resolve live facts
         command: python3 <skill_dir>/scripts/kiri_brief.py
-        gate: stage is not install_required or engine_stopped
+        gate: stage is not install_required and not engine_stopped
       - name: Write project contract
         command: python3 <skill_dir>/scripts/kiri_apply.py --mode adopt --project . --write
         gate: kiri.project.yaml exists
@@ -54,21 +60,26 @@ profiles:
       - name: Verify with the brief
         command: python3 <skill_dir>/scripts/kiri_brief.py
         gate: stage is workload_running or ready_idle
+    verification:
+      - python3 <skill_dir>/scripts/kiri_brief.py
+      - bash <skill_dir>/scripts/kiri-doctor.sh
+      - docker --context kiri info --format "{{.ServerVersion}} {{.OperatingSystem}}"
+      - docker --context kiri compose -p PROJECT -f EXISTING_COMPOSE ps
   migrate:
     intent: Rewrite an existing container workflow so Kiri becomes the default engine.
     detect:
       any:
         - has_other_runtime_reference
-        - has_compose
-        - has_dockerfile
     required_values:
       - migration_target
+      - compose
     steps:
       - name: Resolve live facts
         command: python3 <skill_dir>/scripts/kiri_brief.py
-        gate: stage is not install_required or engine_stopped
+        gate: stage is not install_required and not engine_stopped
       - name: Inventory current engine and workloads
-        command: kiri import --list or docker save/load through both contexts
+        command: kiri import --list
+        notes: macOS only; on Linux use docker save/load through both contexts
         gate: images and volumes accounted for
       - name: Write project contract
         command: python3 <skill_dir>/scripts/kiri_apply.py --mode migrate --project . --write
@@ -76,9 +87,14 @@ profiles:
       - name: Bring up on Kiri
         command: docker --context kiri compose -p PROJECT -f EXISTING_COMPOSE up -d
         gate: all migrated services healthy
-      - name: Switch default only after verification
+      - name: Switch default only after verification and operator consent
         command: docker context use kiri
         gate: smoke and real workload pass on Kiri
+    verification:
+      - python3 <skill_dir>/scripts/kiri_brief.py
+      - bash <skill_dir>/scripts/kiri-doctor.sh
+      - docker --context kiri info --format "{{.ServerVersion}} {{.OperatingSystem}}"
+      - docker --context kiri compose -p PROJECT -f EXISTING_COMPOSE ps
 safety:
   never:
     - overwrite an existing compose file
@@ -90,9 +106,5 @@ safety:
     - host port
     - credentials
     - migration target engine
-verification:
-  - python3 <skill_dir>/scripts/kiri_brief.py
-  - bash <skill_dir>/scripts/kiri-doctor.sh
-  - docker --context kiri info --format "{{.ServerVersion}} {{.OperatingSystem}}"
-  - docker --context kiri compose -p PROJECT -f docker-compose.kiri.yaml up -d
-  - docker --context kiri compose -p PROJECT -f docker-compose.kiri.yaml down
+    - compose file path when none is detected
+    - system default context change

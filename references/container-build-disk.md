@@ -9,8 +9,7 @@ Dockerfile, Compose file and the Kiri daemon.
 - Add a `.dockerignore` before optimizing the Dockerfile. Exclude `.git`, `target`, `data`,
   `*.sqlite3*`, `*.log`, `.env`, `.env.*`, local caches, exports and session artifacts. The build
   context then stops shipping gigabytes the image never uses.
-- Pin the Dockerfile frontend and use BuildKit cache mounts for package-manager state, not for the
-  final binary:
+- Pin the Dockerfile frontend and use BuildKit cache mounts for package-manager state when building with `docker build` / `docker compose build`. `kiri build` uses Forge by default in 0.3.0; Forge reads the folder in place and its cache behavior is not BuildKit's. Check `kiri builder` and switch with `kiri builder use buildkit` when you specifically need BuildKit:
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7
@@ -61,7 +60,7 @@ parsed links and metadata.
 
 1. Render and validate the Compose file with explicit vars; do not accept warnings about blank
    image args as a green gate.
-2. Build through the project's engine wrapper — `DOCKER_HOST=unix:///run/kiri/docker.sock docker compose -p <project> -f <file> build` when the repo keeps all state local, otherwise `docker --context kiri compose ...`. BuildKit writes client-side ref metadata under `~/.docker/buildx/refs`; after an optimization-only smoke, purge the project's refs again and re-list Kiri objects, because the build recreates them.
+2. Build through the project's engine wrapper — `DOCKER_HOST=unix:///run/kiri/docker.sock docker compose -p <project> -f <file> build` when the repo keeps all state local, otherwise `docker --context kiri compose ...`. `kiri build` uses Forge and `docker compose build` uses BuildKit; check `kiri builder` before attributing cache behavior. BuildKit writes client-side ref metadata under `~/.docker/buildx/refs`; after an optimization-only BuildKit smoke, purge the project's refs again and re-list Kiri objects, because the build recreates them. Forge has no BuildKit refs to purge.
 3. Start, wait for health, and probe the real port: `/healthz` or the product's own smoke route.
 4. Inspect the running container for the limits you declared (`HostConfig.Memory`, `NanoCpus`,
    `PidsLimit`, `LogConfig`) and record the image size.

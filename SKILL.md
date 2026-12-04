@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
 description: Operate Kiri at any stage across DevOps and infrastructure.
-version: 1.2.1
+version: 1.2.2
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -35,7 +35,7 @@ Don't use for Docker Desktop or OrbStack internals, general Kubernetes administr
 - Fix a host where `docker` reaches the wrong engine.
 - Work in CI, on a greenfield repo, or on a host with live production workloads.
 - Bootstrap or operate a single-host deployment: reverse proxy, TLS, volumes, backups, logs, alerts, rollout and rollback.
-- Use native verbs: `kiri k8s`, `kiri machine`, `kiri share`, `kiri diag`.
+- Use native verbs: `kiri k8s`, `kiri machine`, `kiri share`, `kiri diag`, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry`, `kiri storage`, `kiri forge`.
 
 ## Stage map
 
@@ -82,8 +82,8 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 | --- | --- | --- |
 | Container lifecycle | `docker --context kiri run\|ps\|logs\|exec\|stop\|rm ...` | Docker CLI aimed at Kiri's socket |
 | Compose | `docker --context kiri compose -p <project> -f <file> ...` | Always name the project on shared hosts |
-| Builds | `docker --context kiri build ...` or `kiri build` | BuildKit builder; check `host-gateway` caveat |
-| Kiri features | `kiri share\|k8s\|machine\|diag\|build-with` | Native verbs; verify platform in live docs |
+| Builds | `docker --context kiri build ...` (BuildKit) or `kiri build` (Forge, 0.3.0 default) | Check `kiri builder`; add `--load` with BuildKit when the image must be runnable |
+| Kiri features | `kiri share\|k8s\|machine\|diag\|engine\|doctor\|scan\|registry\|storage\|forge\|build-with` | Native verbs; verify platform in live docs |
 | Context repair | `bash <skill_dir>/scripts/kiri-context.sh` | Idempotent create/select |
 | Health | `bash <skill_dir>/scripts/kiri-doctor.sh` | Real smoke container, fail=0 |
 
@@ -123,12 +123,13 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - **`DOCKER_HOST` overrides contexts.** Unset it or pass `--context kiri` on every call. `kiri <docker-command>` clears `DOCKER_CONTEXT` and forces Kiri's socket.
 - **The Linux package does not run `kiri setup`.** Create the `kiri` context once; the engine socket is `/run/kiri/docker.sock`.
 - **`kiri` group membership is not retroactive.** A new login is required after `usermod -aG kiri`; the group is root-equivalent.
-- **`kiri update --check` may forward to `docker update`.** Use the release comparison from `kiri_facts.py`, not that flag.
+- **`kiri update --check` checks the Kiri release on Linux 0.3.0.** It reports the installed version; `kiri update --forge` updates Forge separately. Use `kiri_facts.py` for a source-backed comparison.
+- **`kiri build` uses Forge by default in 0.3.0; `docker build` uses BuildKit.** Check `kiri builder`; use `kiri builder use buildkit` to switch `kiri build` back, and add `--load` to BuildKit builds that must be runnable.
 - **`--add-host name:host-gateway` can fail with BuildKit's docker-container driver.** Use the bridge gateway address directly or `DOCKER_BUILDKIT=0`.
+- **The help text is platform-specific.** Do not infer macOS or Windows support from the Linux help; resolve the live platform matrix from `freshness.resolved_urls`.
 - **A `docker build` that reports success does not guarantee a local image.** With the BuildKit docker-container driver, the result stays in build cache unless the build uses `--load` (or `--output type=docker`); a following `docker run <tag>` then tries to pull that tag and fails. Add `--load` to every candidate-image build and verify with `docker image inspect <tag>`. This is the exact gap a staged release gate hits after its build step looks green.
 - **`docker --context kiri info` reports `27.5.1 Kiri`, not the package version.** That is the Docker API server version. Check the installed package with `dpkg-query -W kiri` on Linux (or the platform package manager); `kiri_facts.py` does this and compares it with the release feed.
 - **Kiri is not a CRI runtime and not a hostile-code sandbox.** Containers share the host kernel; GPU passthrough is absent.
-- **The help text is not a platform matrix.** Some printed verbs are Mac-only; resolve the live docs from `freshness.resolved_urls`.
 - **A package upgrade does not restart the engine.** Restart in a maintenance window, then run the brief and smoke test.
 - **`kiri share` is a public endpoint.** Require authentication and release the share when done.
 - **GitHub API 403 rate limit is not a dead source.** Set `GITHUB_TOKEN` or `GH_TOKEN`; the resolver sends it only to `api.github.com`. Without a token, `degraded` is the correct state.

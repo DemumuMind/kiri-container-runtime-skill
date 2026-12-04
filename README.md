@@ -13,6 +13,7 @@ The skill does not hardcode a release version or documentation URLs as truth. On
 - **Cross-platform guidance:** Linux runs on the host kernel, macOS uses a small Linux VM, Windows runs inside WSL2. The live docs decide the current command matrix.
 - **Safe operations:** explicit engine selection, context checks, smoke containers, token-free diagnostics and honest failure modes.
 - **Agent-ready:** one `kiri_brief.py` call returns stage, risks, next actions and verification; `SKILL.md` is a strict operating contract.
+- **0.3.0 coverage:** Forge builds, `kiri engine`, `kiri doctor`, `kiri scan`, `kiri registry` and `kiri storage` are covered alongside the stable Docker-compatible path.
 - **Declarative adoption:** `templates/project-adoption.yaml` plus `scripts/kiri_apply.py` cover greenfield, adding Kiri to an existing project, and migration with no hardcoded project assumptions.
 - **DevOps/infrastructure layer:** host baseline, reverse proxy, TLS, backups, observability, rollout and rollback, incident runbooks.
 - **Stage-aware:** install, upgrade, stopped engine, broken context, CI, incident, migration, live workload, idle and greenfield all have their own playbook.
@@ -54,21 +55,26 @@ curl -fsSL https://runkiri.com/install.sh | bash
 
 ## Quick start
 
+Set `SKILL_DIR` to the directory where the skill was installed (the Hermes path
+is shown as the default). Run the commands from the project you are adopting.
+
 ```bash
+export SKILL_DIR="${SKILL_DIR:-$HOME/.hermes/skills/software-development/kiri-container-runtime}"
+
 # 1. One call for the whole picture: stage, risks, next actions, verification
-python3 scripts/kiri_brief.py
+python3 "$SKILL_DIR/scripts/kiri_brief.py"
 
 # 2. Deep source check when needed
-python3 scripts/kiri_facts.py
+python3 "$SKILL_DIR/scripts/kiri_facts.py"
 
 # 2b. Project adoption plan (greenfield / adopt / migrate)
-python3 scripts/kiri_apply.py --project . --mode auto
+python3 "$SKILL_DIR/scripts/kiri_apply.py" --project . --mode auto
 # add --write once blockers are resolved
 
 # 3. Work through the Kiri context
 docker --context kiri run --rm alpine echo KIRI_OK
-docker --context kiri compose -f templates/compose-smoke.yaml up -d
-docker --context kiri compose -f templates/compose-smoke.yaml down
+docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" up -d
+docker --context kiri compose -f "$SKILL_DIR/templates/compose-smoke.yaml" down
 ```
 
 The agent reads `stage` first, follows `next_actions` in order, and finishes with `verification`. It asks the operator only for values the brief cannot know (image, port, credentials) or before irreversible external actions.
@@ -104,7 +110,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 
 The only bootstrap value is the upstream GitHub repository identity (`KIRI_BOOTSTRAP_REPO` overrides it if the repository moves). Repository metadata supplies the homepage, default branch and release API. The homepage supplies links to docs, installer and checksums. Each source is hashed, every resolved URL is printed under `discovery.resolved_urls`, and the upstream version is compared with the local install.
 
-A release bump or a new docs domain needs no skill edit. If a discovered CLI link starts returning 404, the resolver tries the docs subdomain and `/cli/` on the same host before reporting `degraded`. If the bootstrap itself fails, `mode` becomes `degraded`, the failed source is named, and the agent falls back to local `kiri --help` without presenting stale facts as current.
+A release bump or a new docs domain needs no skill edit. If a discovered CLI link starts returning 404, the resolver tries the docs subdomain, `/docs/cli/` and `/cli/` on the same host before reporting `degraded`. If the bootstrap itself fails, `mode` becomes `degraded`, the failed source is named, and the agent falls back to local `kiri --help` without presenting stale facts as current.
 
 ## DevOps and infrastructure
 
@@ -125,7 +131,7 @@ The full runbook lives in [`references/devops.md`](references/devops.md). It exp
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s "$SKILL_DIR/tests" -v
 ```
 
 The suite simulates a future upstream with a different docs domain and a newer release, plus a total network failure.

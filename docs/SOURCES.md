@@ -14,7 +14,7 @@ From those, `scripts/kiri_facts.py` resolves and verifies:
 | --- | --- | --- |
 | Official homepage | `homepage` in repository metadata | Root for site links |
 | Release API | `releases_url` in repository metadata | Latest tag, date, asset names |
-| CLI docs | Link from homepage, falling back to `docs.<host>/cli/` and `<host>/docs/cli/` | Current command and platform matrix |
+| CLI docs | Link from homepage, falling back to `docs.<host>/cli/`, `<host>/docs/cli/` and `<host>/cli/` | Current command and platform matrix |
 | Install script | Link from homepage, falling back to `/install.sh` on that homepage | Checksum host and filename |
 | Checksum feed | Link from homepage/download page, or parsed from the install script | Published package versions |
 | Feature docs | GitHub contents API using the default branch, or raw URL derived from `html_url` | Current feature support |
@@ -23,7 +23,7 @@ No docs URL, checksum path or release version is stored as truth. If a source mo
 
 ## Drift policy
 
-1. Run `python3 scripts/kiri_facts.py` before any version-specific answer.
+1. Run `python3 <skill_dir>/scripts/kiri_facts.py` before any version-specific answer.
 2. Read the current docs from `discovery.resolved_urls`; treat `references/` as pattern notes only.
 3. If `comparison.update_available` is true, point at the installer URL found on the current official site. Do not edit the skill to bump a number.
 4. In `degraded` mode, name the failed sources and limit claims to local `kiri --help`.

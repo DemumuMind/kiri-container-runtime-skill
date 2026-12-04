@@ -125,10 +125,10 @@ def next_actions(stage, signals, urls):
         ],
         "ready_idle": [
             "docker --context kiri run --rm alpine echo KIRI_OK",
-            "docker --context kiri compose -f templates/compose-smoke.yaml up -d",
+            "docker --context kiri compose -f <skill_dir>/templates/compose-smoke.yaml up -d",
         ],
         "greenfield": [
-            "Start from templates/compose-smoke.yaml and adapt names, image and ports",
+            "Start from <skill_dir>/templates/compose-smoke.yaml and adapt names, image and ports",
             "docker --context kiri compose -f docker-compose.yml up -d",
             "Confirm with the verification list below",
         ],
@@ -253,7 +253,7 @@ def build_report():
         "docker --context kiri run --rm alpine echo KIRI_OK",
     ]
     if stage in ("workload_running", "ready_idle", "greenfield", "ci_runner"):
-        verification.append("docker --context kiri compose -f templates/compose-smoke.yaml up -d && ... down")
+        verification.append("docker --context kiri compose -f <skill_dir>/templates/compose-smoke.yaml up -d && ... down")
 
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
