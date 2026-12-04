@@ -43,8 +43,8 @@ jobs:
           curl -fsSL https://runkiri.com/install.sh | bash
           sudo systemctl enable --now kiri
           timeout 20 bash -c 'until [ -S /run/kiri/docker.sock ]; do sleep 1; done'
-          # The runner is ephemeral; this avoids a new login just for group membership.
-          sudo chmod 666 /run/kiri/docker.sock
+          # The runner is ephemeral; make the socket usable without a new login.
+          sudo chown "$(id -un)" /run/kiri/docker.sock
 
       - name: Create the Kiri context
         run: bash "$SKILL_DIR/scripts/kiri-context.sh"
