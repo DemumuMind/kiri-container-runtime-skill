@@ -1,7 +1,6 @@
 """Tests for the declarative YAML adoption contract (stdlib only)."""
 
 import importlib.util
-import json
 import pathlib
 import tempfile
 import unittest
@@ -47,10 +46,30 @@ class AdoptionTests(unittest.TestCase):
             self.assertEqual(warnings, [])
             self.assertIn("kiri.project.yaml", written)
             self.assertIn("docker-compose.kiri.yaml", written)
-            config = json.loads((pathlib.Path(folder) / "kiri.project.yaml").read_text())
+            config_text = (pathlib.Path(folder) / "kiri.project.yaml").read_text()
+            self.assertIn(apply_module.GENERATED_MARKER, config_text.splitlines()[0])
+            config = apply_module.parse_yaml(config_text)
             self.assertEqual(config["mode"], "greenfield")
             overlay = (pathlib.Path(folder) / "docker-compose.kiri.yaml").read_text()
+            self.assertIn(apply_module.GENERATED_MARKER, overlay)
             self.assertIn('"8080:8080"', overlay)
+
+    def test_force_refuses_files_it_did_not_generate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            values = {"image": "nginx:alpine", "port": "8080", "project": "demo"}
+            plan = apply_module.build_plan("greenfield", folder, values, self.contract)
+            config = pathlib.Path(folder) / "kiri.project.yaml"
+            config.write_text("# hand-made\nfoo: bar\n")
+            written, warnings = apply_module.write_artifacts(plan, folder, self.contract, values, True)
+            self.assertEqual(written, [])
+            self.assertTrue(any("not generated" in warning for warning in warnings))
+            self.assertEqual(config.read_text(), "# hand-made\nfoo: bar\n")
+
+    def test_missing_project_dir_fails_cleanly(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = pathlib.Path(folder) / "nope"
+            with self.assertRaises(SystemExit):
+                apply_module.detect(missing)
 
     def test_missing_values_are_blockers(self):
         with tempfile.TemporaryDirectory() as folder:
