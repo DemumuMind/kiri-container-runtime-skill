@@ -66,6 +66,15 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotIn("docker-compose.kiri.yaml", report["steps"][3]["command"])
             self.assertIn("--compose", report["steps"][3]["notes"])
 
+    def test_non_create_tasks_do_not_report_adoption_blockers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "Dockerfile").write_text("FROM alpine\n")
+            for task in ("test", "debug", "optimize"):
+                report = workflow.plan(task, folder)
+                self.assertIsNone(report["mode"])
+                self.assertEqual(report["blockers"], [])
+
     def test_create_greenfield_uses_generated_overlay(self):
         with tempfile.TemporaryDirectory() as folder:
             report = workflow.plan("create", folder, image="demo:dev", port="8080")

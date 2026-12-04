@@ -11,8 +11,9 @@ python3 <skill_dir>/scripts/kiri_workflow.py --task optimize --project . --image
 ```
 
 The planner returns JSON with `signals`, ordered `steps` (each with a `gate`) and
-`verification`. It never runs commands or edits the project. Use
-`kiri_brief.py` first when host state is unknown.
+`verification`. The `create` task also returns `mode` and `blockers`. It never
+runs commands or edits the project. Use `kiri_brief.py` first when host state is
+unknown.
 
 ## Create
 

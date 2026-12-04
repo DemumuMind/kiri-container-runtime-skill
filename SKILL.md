@@ -45,10 +45,11 @@ For a project task, call the planner after the brief:
 python3 <skill_dir>/scripts/kiri_workflow.py --task create|test|debug|optimize --project <path>
 ```
 
-It returns `mode`, `blockers`, ordered steps with a `gate` for each step and a
-`verification` list. Use `create` for a new or adopted project, `test` for a
-runnable image and tests, `debug` for a failing service, and `optimize` for
-measured size, resource or vulnerability improvements. The full playbooks are in
+It returns ordered steps with a `gate` for each step and a `verification` list;
+the `create` task also returns `mode` and `blockers`. Use `create` for a new or
+adopted project, `test` for a runnable image and tests, `debug` for a failing
+service, and `optimize` for measured size, resource or vulnerability
+improvements. The full playbooks are in
 `references/agent-workflows.md`; the planner is a plan, not an executor.
 
 ## When to Use

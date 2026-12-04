@@ -52,10 +52,14 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
     signals = kiri_apply.detect(project)
     name = project_name(project)
     image_name = selected_image(project, image)
-    adoption = adoption_plan(project, image, port)
-    mode = adoption["mode"]
-    blockers = adoption["blockers"]
-    compose_file = selected_compose(compose, signals, mode)
+    mode = None
+    blockers = []
+    compose_file = compose or signals.get("compose_file") or DEFAULT_OVERLAY
+    if task == "create":
+        adoption = adoption_plan(project, image, port)
+        mode = adoption["mode"]
+        blockers = adoption["blockers"]
+        compose_file = selected_compose(compose, signals, mode)
     test_command = command or "<test command>"
     base = "docker --context kiri"
     common_start = {
