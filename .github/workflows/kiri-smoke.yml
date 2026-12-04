@@ -34,9 +34,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Kiri
+      - name: Install Kiri (engine only)
         run: |
-          curl -fsSL https://runkiri.com/install.sh | bash
+          KIRI_LITE=1 bash -c 'curl -fsSL https://runkiri.com/install.sh | bash'
           sudo systemctl enable --now kiri
           timeout 20 bash -c 'until [ -S /run/kiri/docker.sock ]; do sleep 1; done'
           sudo chown "$(id -un)" /run/kiri/docker.sock
