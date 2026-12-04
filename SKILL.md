@@ -64,7 +64,7 @@ For "rewrite a project for Kiri", "add Kiri to an existing project" or "start wi
 python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 ```
 
-`templates/project-adoption.yaml` defines three profiles — `greenfield`, `adopt`, `migrate` — with detection signals, required values, ordered steps, safety rules and verification. `kiri_apply.py` parses it with stdlib only, detects the profile from project files, prints a JSON plan, and with `--write` creates `kiri.project.yaml`; for greenfield with `--image`/`--port` it also creates `docker-compose.kiri.yaml`. It never overwrites existing files without `--force`. Ask the operator only for values the contract marks as required (image, port, migration target).
+`templates/project-adoption.yaml` defines three profiles — `greenfield`, `adopt`, `migrate` — with detection signals, required values, ordered steps, safety rules and verification. `kiri_apply.py` parses it with stdlib only, evaluates each profile's `detect.any` rules against project signals, prints a JSON plan, and with `--write` creates `kiri.project.yaml`; for greenfield with `--image`/`--port` it also creates `docker-compose.kiri.yaml`. It never overwrites existing files without `--force`. Ask the operator only for values the contract marks as required (image, port, compose path, migration target); a detected compose file fills `compose` automatically.
 
 ## Universal procedure
 
@@ -84,7 +84,7 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 | Compose | `docker --context kiri compose -p <project> -f <file> ...` | Always name the project on shared hosts |
 | Builds | `docker --context kiri build ...` (BuildKit) or `kiri build` (Forge, 0.3.0 default) | Check `kiri builder`; add `--load` with BuildKit when the image must be runnable |
 | Kiri features | `kiri share\|k8s\|machine\|diag\|engine\|doctor\|scan\|registry\|storage\|forge\|build-with` | Native verbs; verify platform in live docs |
-| Context repair | `bash <skill_dir>/scripts/kiri-context.sh` | Idempotent create/select |
+| Context repair | `bash <skill_dir>/scripts/kiri-context.sh` | Linux/systemd; macOS uses `kiri setup` |
 | Health | `bash <skill_dir>/scripts/kiri-doctor.sh` | Real smoke container, fail=0 |
 
 ## Complexity tiers
@@ -129,6 +129,8 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - **The help text is platform-specific.** Do not infer macOS or Windows support from the Linux help; resolve the live platform matrix from `freshness.resolved_urls`.
 - **A `docker build` that reports success does not guarantee a local image.** With the BuildKit docker-container driver, the result stays in build cache unless the build uses `--load` (or `--output type=docker`); a following `docker run <tag>` then tries to pull that tag and fails. Add `--load` to every candidate-image build and verify with `docker image inspect <tag>`. This is the exact gap a staged release gate hits after its build step looks green.
 - **`docker --context kiri info` reports `27.5.1 Kiri`, not the package version.** That is the Docker API server version. Check the installed package with `dpkg-query -W kiri` on Linux (or the platform package manager); `kiri_facts.py` does this and compares it with the release feed.
+- **Skill-owned paths must stay skill-owned.** In CI, check out the skill separately and export `SKILL_DIR`; invoke `$SKILL_DIR/scripts` and `$SKILL_DIR/templates` paths. Never copy `python3 scripts/...` into a project template — the working directory is the project, not the skill, so the relative path fails on first use.
+- **A CI template is not the live workflow.** Keep `templates/github-actions.yml` in sync with `.github/workflows/` (action majors, token, service/context setup, tests). A stale template is worse than none.
 - **Kiri is not a CRI runtime and not a hostile-code sandbox.** Containers share the host kernel; GPU passthrough is absent.
 - **A package upgrade does not restart the engine.** Restart in a maintenance window, then run the brief and smoke test.
 - **`kiri share` is a public endpoint.** Require authentication and release the share when done.

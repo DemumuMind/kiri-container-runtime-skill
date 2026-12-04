@@ -4,7 +4,7 @@ Read the brief first. Then find the symptom below, run the named check, apply th
 
 | Symptom | First check | Fix | Verify |
 | --- | --- | --- | --- |
-| `context "kiri": context not found` | `docker context ls` | `bash <skill_dir>/scripts/kiri-context.sh` | `docker --context kiri info` reports Kiri |
+| `context "kiri": context not found` | `docker context ls` | Linux: `bash <skill_dir>/scripts/kiri-context.sh`; macOS: `kiri setup` | `docker --context kiri info` reports Kiri |
 | `permission denied` on socket | `id -nG` on Linux; brief `signals.group_ok` | New login after `usermod -aG kiri`, or use sudo | Brief `signals.group_ok` true |
 | Commands hit Docker Desktop / another engine | `echo $DOCKER_HOST`; `ls -l /run/docker.sock` | Unset `DOCKER_HOST`, pass `--context kiri`, or use `kiri <docker-command>` | `docker --context kiri info` reports Kiri |
 | `kiri update --check` reports an older version than the release feed | `kiri_facts.py` local/upstream comparison | Install from the discovered installer; `kiri update --forge` updates Forge only | `comparison.update_available` false |

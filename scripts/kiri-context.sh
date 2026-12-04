@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Idempotent: ensure the kiri docker context exists and is selected.
-# Usage: bash scripts/kiri-context.sh   (does not modify users, groups or the engine)
+# Usage: bash scripts/kiri-context.sh   (Linux/systemd only; macOS uses kiri setup)
 set -euo pipefail
+
+if [ "$(uname -s)" != "Linux" ]; then
+  printf 'kiri-context.sh is Linux/systemd only; on macOS run kiri setup and use the kiri context\n' >&2
+  exit 2
+fi
 
 if ! command -v kiri >/dev/null 2>&1; then
   printf 'kiri binary missing\n' >&2

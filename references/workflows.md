@@ -27,7 +27,7 @@ Signals: binary present, service not active. Goal: start the engine.
 
 Signals: engine active but `docker --context kiri info` does not report Kiri.
 1. `docker context ls` — is there a `kiri` context?
-2. `bash <skill_dir>/scripts/kiri-context.sh` — creates/selects it idempotently.
+2. Linux: `bash <skill_dir>/scripts/kiri-context.sh` — creates/selects it idempotently. macOS: `kiri setup` creates the context.
 3. `kiri diag logs --errors -n 50`.
 4. If `DOCKER_HOST` is set, unset it or always pass `--context kiri`.
 5. Criterion: `docker --context kiri info --format '{{.ServerVersion}} {{.OperatingSystem}}'` contains `Kiri`.
