@@ -28,9 +28,15 @@ def project_name(project):
     return kiri_apply.project_name(project)
 
 
-def adoption_plan(project, image, port):
+def adoption_plan(project, image, port, compose=None, migration_target=None):
     contract = kiri_apply.parse_yaml(CONTRACT.read_text())
-    return kiri_apply.build_plan("auto", project, {"image": image, "port": port}, contract)
+    values = {
+        "image": image,
+        "port": port,
+        "compose": compose,
+        "migration_target": migration_target,
+    }
+    return kiri_apply.build_plan("auto", project, values, contract)
 
 
 def selected_compose(given, signals, mode):
@@ -48,7 +54,7 @@ def selected_image(project, given):
     return given or f"{project_name(project)}:dev"
 
 
-def plan(task, project, image=None, compose=None, command=None, port=None):
+def plan(task, project, image=None, compose=None, command=None, port=None, migration_target=None):
     signals = kiri_apply.detect(project)
     name = project_name(project)
     image_name = selected_image(project, image)
@@ -56,7 +62,7 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
     blockers = []
     compose_file = compose or signals.get("compose_file") or DEFAULT_OVERLAY
     if task == "create":
-        adoption = adoption_plan(project, image, port)
+        adoption = adoption_plan(project, image, port, compose, migration_target)
         mode = adoption["mode"]
         blockers = adoption["blockers"]
         compose_file = selected_compose(compose, signals, mode)
@@ -76,6 +82,8 @@ def plan(task, project, image=None, compose=None, command=None, port=None):
             write_values += f" --port {q(port)}"
         if compose:
             write_values += f" --compose {q(compose)}"
+        if migration_target:
+            write_values += f" --migration-target {q(migration_target)}"
         steps = [
             common_start,
             {
@@ -229,9 +237,18 @@ def main():
     parser.add_argument("--compose")
     parser.add_argument("--command", dest="test_command")
     parser.add_argument("--port")
+    parser.add_argument("--migration-target")
     args = parser.parse_args()
     print(json.dumps(
-        plan(args.task, args.project, args.image, args.compose, args.test_command, args.port),
+        plan(
+            args.task,
+            args.project,
+            args.image,
+            args.compose,
+            args.test_command,
+            args.port,
+            args.migration_target,
+        ),
         indent=2,
         ensure_ascii=False,
     ))

@@ -66,6 +66,26 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotIn("docker-compose.kiri.yaml", report["steps"][3]["command"])
             self.assertIn("--compose", report["steps"][3]["notes"])
 
+    def test_create_with_explicit_compose_clears_blocker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "Dockerfile").write_text("FROM alpine\n")
+            report = workflow.plan("create", folder, compose="custom-compose.yml")
+            self.assertEqual(report["mode"], "adopt")
+            self.assertEqual(report["blockers"], [])
+            self.assertEqual(report["compose"], "custom-compose.yml")
+            self.assertIn("--compose custom-compose.yml", report["steps"][2]["command"])
+
+    def test_create_with_explicit_migration_target_clears_blocker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "docker-compose.yml").write_text("services: {}\n")
+            (root / "README.md").write_text("old Podman workflow\n")
+            report = workflow.plan("create", folder, migration_target="podman")
+            self.assertEqual(report["mode"], "migrate")
+            self.assertEqual(report["blockers"], [])
+            self.assertIn("--migration-target podman", report["steps"][2]["command"])
+
     def test_non_create_tasks_do_not_report_adoption_blockers(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
