@@ -194,10 +194,21 @@ def discover(fetch_fn):
     meta["homepage"] = site_meta
     site_links = links_from(site_body, homepage) if site_meta["status"] == "ok" else []
 
-    urls["cli_docs"] = (
-        pick(site_links, is_cli_docs)
-        or urllib.parse.urljoin(homepage, "/docs/cli/")
-    )
+    primary_cli = pick(site_links, is_cli_docs) or urllib.parse.urljoin(homepage, "/docs/cli/")
+    parts = urllib.parse.urlsplit(homepage)
+    bare_host = parts.netloc[4:] if parts.netloc.startswith("www.") else parts.netloc
+    docs_host = f"{parts.scheme}://docs.{bare_host}"
+    cli_candidates = []
+    for candidate in (
+        primary_cli,
+        urllib.parse.urljoin(docs_host, "/cli/"),
+        urllib.parse.urljoin(homepage, "/docs/cli/"),
+        urllib.parse.urljoin(homepage, "/cli/"),
+    ):
+        if candidate and candidate not in cli_candidates:
+            cli_candidates.append(candidate)
+    urls["cli_docs"] = primary_cli
+    urls["cli_docs_candidates"] = cli_candidates
     download_page = pick(site_links, is_download)
     install_script = pick(site_links, is_install) or urllib.parse.urljoin(homepage, "/install.sh")
     urls["install_script"] = install_script
@@ -276,16 +287,31 @@ def resolve(fetch_fn=fetch_url):
     bodies = {}
     required = ["repo_api", "release_api", "checksums", "cli_docs", "features_docs"]
     for name in required:
-        url = urls.get(name)
-        if not url:
+        primary = urls.get(name)
+        candidates = urls.get(f"{name}_candidates") or ([primary] if primary else [])
+        candidates = [candidate for candidate in candidates if candidate]
+        if not candidates:
             sources[name] = {"url": None, "status": "error", "error": "source not discovered"}
             bodies[name] = ""
             continue
-        body, meta = fetch_fn(url)
-        sources[name] = meta
-        if name == "features_docs" and url.endswith("?raw=1"):
-            pass
-        bodies[name] = body.decode("utf-8", errors="replace")
+        failures = []
+        meta = {"url": primary, "status": "error", "error": "no candidate fetched"}
+        for candidate in candidates:
+            body, meta = fetch_fn(candidate)
+            if meta["status"] == "ok":
+                sources[name] = meta
+                bodies[name] = body.decode("utf-8", errors="replace")
+                urls[name] = candidate
+                if candidate != primary:
+                    notes.append(f"{name}: primary {primary} failed; used fallback {candidate}")
+                break
+            failures.append(f"{candidate}: {meta.get('error')}")
+        else:
+            sources[name] = meta
+            sources[name]["url"] = primary
+            sources[name]["error"] = "; ".join(failures)
+            bodies[name] = ""
+            notes.append(f"{name}: all candidates failed")
 
     # GitHub contents API returns base64 when download_url is absent.
     if sources["features_docs"]["status"] == "ok" and bodies["features_docs"].lstrip().startswith("{") and \

@@ -14,7 +14,7 @@ From those, `scripts/kiri_facts.py` resolves and verifies:
 | --- | --- | --- |
 | Official homepage | `homepage` in repository metadata | Root for site links |
 | Release API | `releases_url` in repository metadata | Latest tag, date, asset names |
-| CLI docs | Link from homepage, falling back to `/docs/cli/` on that homepage | Current command and platform matrix |
+| CLI docs | Link from homepage, falling back to `docs.<host>/cli/` and `<host>/docs/cli/` | Current command and platform matrix |
 | Install script | Link from homepage, falling back to `/install.sh` on that homepage | Checksum host and filename |
 | Checksum feed | Link from homepage/download page, or parsed from the install script | Published package versions |
 | Feature docs | GitHub contents API using the default branch, or raw URL derived from `html_url` | Current feature support |

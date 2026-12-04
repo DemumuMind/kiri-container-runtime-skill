@@ -50,6 +50,8 @@ Signals: `kiri diag logs --errors` non-empty. Goal: stabilize before changes.
 4. Apply one fix at a time, re-running the brief after each.
 5. Criterion: `signals.incident` false and smoke container passes.
 
+Count only uppercase `ERROR|FATAL|PANIC|CRITICAL` as incident signals — a case-insensitive match turns a lowercase `error=` field inside a WARN line into a false incident.
+
 ## migration
 
 Signals: another engine owns `/run/docker.sock`. Goal: move without breaking existing workflows.

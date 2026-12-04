@@ -1,7 +1,7 @@
 ---
 name: kiri-container-runtime
 description: Operate Kiri at any stage across DevOps and infrastructure.
-version: 1.1.0
+version: 1.2.0
 author: DemumuMind (leamanfo), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -48,7 +48,7 @@ The brief's `classify()` applies this fixed priority. Higher stages are blockers
 | 3 | `engine_stopped` | binary, service inactive | same |
 | 4 | `engine_unreachable` | service active, API not reachable | same |
 | 5 | `ci_runner` | CI env var | same |
-| 6 | `incident` | error logs non-empty | same |
+| 6 | `incident` | ERROR/FATAL/PANIC/CRITICAL lines in `kiri diag logs` | same |
 | 7 | `migration` | another engine owns the socket | same |
 | 8 | `workload_running` | running containers | same |
 | 9 | `ready_idle` | images present | same |
@@ -118,6 +118,21 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 
 1. Re-run the brief. 2. Match `references/failures.md`. 3. Read live docs if the command may have changed. 4. Apply one fix. 5. Re-run brief and smoke. 6. If still failing, capture `kiri diag report --out <path>` before deeper changes.
 
+## Pitfalls
+
+- **`DOCKER_HOST` overrides contexts.** Unset it or pass `--context kiri` on every call. `kiri <docker-command>` clears `DOCKER_CONTEXT` and forces Kiri's socket.
+- **The Linux package does not run `kiri setup`.** Create the `kiri` context once; the engine socket is `/run/kiri/docker.sock`.
+- **`kiri` group membership is not retroactive.** A new login is required after `usermod -aG kiri`; the group is root-equivalent.
+- **`kiri update --check` may forward to `docker update`.** Use the release comparison from `kiri_facts.py`, not that flag.
+- **`--add-host name:host-gateway` can fail with BuildKit's docker-container driver.** Use the bridge gateway address directly or `DOCKER_BUILDKIT=0`.
+- **A `docker build` that reports success does not guarantee a local image.** With the BuildKit docker-container driver, the result stays in build cache unless the build uses `--load` (or `--output type=docker`); a following `docker run <tag>` then tries to pull that tag and fails. Add `--load` to every candidate-image build and verify with `docker image inspect <tag>`. This is the exact gap a staged release gate hits after its build step looks green.
+- **Kiri is not a CRI runtime and not a hostile-code sandbox.** Containers share the host kernel; GPU passthrough is absent.
+- **The help text is not a platform matrix.** Some printed verbs are Mac-only; resolve the live docs from `freshness.resolved_urls`.
+- **A package upgrade does not restart the engine.** Restart in a maintenance window, then run the brief and smoke test.
+- **`kiri share` is a public endpoint.** Require authentication and release the share when done.
+- **GitHub API 403 rate limit is not a dead source.** Set `GITHUB_TOKEN` or `GH_TOKEN`; the resolver sends it only to `api.github.com`. Without a token, `degraded` is the correct state.
+- **Incident means uppercase severity.** A `WARN` line containing `error=` is not an incident; only `ERROR`/`FATAL`/`PANIC`/`CRITICAL` lines count.
+
 ## Safety boundaries
 
 - `kiri` group is root-equivalent; never add untrusted accounts.
@@ -141,6 +156,7 @@ Kiri is a single-host runtime, not a scheduler or CRI. Multi-node orchestration,
 - `references/failures.md` — symptom → check → fix → verify matrix.
 - `references/integrations.md` — CI, SDKs, systemd, builds, multi-project hosts, public exposure.
 - `references/devops.md` — DevOps/infrastructure: host baseline, deployment, backups, observability, rollout and incident.
+- `references/container-build-disk.md` — build context, Dockerfile cache, Compose limits and disk hygiene.
 - `references/cli.md` — command patterns; live docs win.
 - `references/linux.md` — Linux socket, context, group and upgrade patterns.
 - `references/platforms.md` — platform caveats; live docs win.

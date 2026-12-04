@@ -83,6 +83,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 | `references/failures.md` | Symptom → check → fix → verify matrix |
 | `references/integrations.md` | CI, SDKs, systemd, builds, multi-project hosts, public exposure |
 | `references/devops.md` | DevOps/infrastructure runbook: host, deploy, backup, observe, rollout, recover |
+| `references/container-build-disk.md` | Build context, Dockerfile cache, Compose limits and disk hygiene |
 | `references/cli.md` | Command patterns; verify against the live CLI docs |
 | `references/linux.md` | Linux socket, context, group and upgrade patterns |
 | `references/platforms.md` | Platform caveats; live docs are authoritative |
@@ -103,7 +104,7 @@ The agent reads `stage` first, follows `next_actions` in order, and finishes wit
 
 The only bootstrap value is the upstream GitHub repository identity (`KIRI_BOOTSTRAP_REPO` overrides it if the repository moves). Repository metadata supplies the homepage, default branch and release API. The homepage supplies links to docs, installer and checksums. Each source is hashed, every resolved URL is printed under `discovery.resolved_urls`, and the upstream version is compared with the local install.
 
-A release bump or a new docs domain needs no skill edit. If the bootstrap itself fails, `mode` becomes `degraded`, the failed source is named, and the agent falls back to local `kiri --help` without presenting stale facts as current.
+A release bump or a new docs domain needs no skill edit. If a discovered CLI link starts returning 404, the resolver tries the docs subdomain and `/cli/` on the same host before reporting `degraded`. If the bootstrap itself fails, `mode` becomes `degraded`, the failed source is named, and the agent falls back to local `kiri --help` without presenting stale facts as current.
 
 ## DevOps and infrastructure
 

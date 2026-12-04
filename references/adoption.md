@@ -10,6 +10,8 @@ python3 <skill_dir>/scripts/kiri_apply.py --project <path> --mode auto
 
 The script reads `templates/project-adoption.yaml`, detects the profile from project files and prints a JSON plan. It does not edit anything unless `--write` is passed.
 
+Generated contracts land in the target project, while the scripts stay in the skill directory. Keep every skill-owned command as `<skill_dir>/scripts/...` in `steps` and `verification`. Before reporting success, assert no command starts with `python3 scripts/` or `bash scripts/`. Patch an existing contract's path strings in place; do not regenerate over a compose file the operator already customized.
+
 ## Profiles
 
 | Mode | When | Required values | What is written |
@@ -41,7 +43,7 @@ Detection priority: `migrate` > `adopt` > `greenfield`. Override with `--mode`.
 ## Greenfield example
 
 ```bash
-python3 scripts/kiri_apply.py --project ./myapp --mode auto --image nginx:alpine --port 8080 --write
+python3 <skill_dir>/scripts/kiri_apply.py --project ./myapp --mode auto --image nginx:alpine --port 8080 --write
 docker --context kiri compose -p myapp -f ./myapp/docker-compose.kiri.yaml up -d
 docker --context kiri compose -p myapp -f ./myapp/docker-compose.kiri.yaml logs
 ```
@@ -49,14 +51,14 @@ docker --context kiri compose -p myapp -f ./myapp/docker-compose.kiri.yaml logs
 ## Adopt example
 
 ```bash
-python3 scripts/kiri_apply.py --project ./existing --mode auto --write
+python3 <skill_dir>/scripts/kiri_apply.py --project ./existing --mode auto --write
 docker --context kiri compose -p existing -f ./existing/docker-compose.yml up -d
 ```
 
 ## Migrate example
 
 ```bash
-python3 scripts/kiri_apply.py --project ./legacy --mode auto --migration-target docker-desktop --write
+python3 <skill_dir>/scripts/kiri_apply.py --project ./legacy --mode auto --migration-target docker-desktop --write
 kiri import --list                     # macOS; Linux: docker save/load through both contexts
 docker --context kiri compose -p legacy -f ./legacy/docker-compose.yml up -d
 docker context use kiri                # only after smoke and workload pass
