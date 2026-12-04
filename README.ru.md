@@ -107,7 +107,7 @@ python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task debug --project .
 python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task optimize --project . --image app:candidate
 ```
 
-- **Create** — план адаптации, запись контракта, сборка и запуск с явным именем проекта.
+- **Create** — план адаптации (возвращает `mode` и `blockers`), запись контракта, сборка и запуск с явным именем проекта. Для adopt/migrate передайте `--compose`, для migrate — `--migration-target`, если план этого требует.
 - **Test** — собрать запускаемый образ, прогнать тесты в чистом контейнере, проверить локальный образ.
 - **Debug** — стадия → контейнеры → логи → shell только при необходимости → диагностика → redacted report.
 - **Optimize** — выбрать Forge или BuildKit, измерить размер/ресурсы, сканировать, менять одну переменную, повторять.
@@ -173,7 +173,7 @@ Kiri — однохостовый рантайм, не оркестратор. D
 
 ## Ключевые слова
 
-kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
+kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, agent workflows, create, test, debug, optimize, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
 
 ## Лицензия
 

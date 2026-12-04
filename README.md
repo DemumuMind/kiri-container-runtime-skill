@@ -106,7 +106,7 @@ python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task debug --project .
 python3 "$SKILL_DIR/scripts/kiri_workflow.py" --task optimize --project . --image app:candidate
 ```
 
-- **Create** — plan adoption, write the contract, build and start with an explicit project name.
+- **Create** — plan adoption (returns `mode` and `blockers`), write the contract, build and start with an explicit project name. Pass `--compose` for adopt/migrate and `--migration-target` for migrate when the plan asks.
 - **Test** — build a runnable image, run the suite in a fresh container, verify the image is local.
 - **Debug** — stage → containers → logs → shell only if needed → diagnostics → redacted report.
 - **Optimize** — choose Forge or BuildKit, measure size/resources, scan, change one variable, repeat.
@@ -180,7 +180,7 @@ The suite simulates a future upstream with a different docs domain and a newer r
 
 ## Keywords
 
-kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
+kiri container runtime, runkiri, kiri skill, agent skill, docker desktop alternative, orbstack alternative, containers, docker cli, compose, buildx, linux containers, rust runtime, agent workflows, create, test, debug, optimize, devops agent, infrastructure, platform engineering, sre, ci-cd, observability, self-hosted, hermes agent skill.
 
 ## License
 

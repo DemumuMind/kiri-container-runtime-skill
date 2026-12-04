@@ -7,7 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [kiri, containers, docker, runtime, source-of-truth, agent-workflow, devops, infrastructure, sre, platform-engineering, ci-cd, observability]
+    tags: [kiri, containers, docker, runtime, source-of-truth, agent-workflow, agent-workflows, testing, debugging, optimization, devops, infrastructure, sre, platform-engineering, ci-cd, observability]
     related_skills: []
 ---
 

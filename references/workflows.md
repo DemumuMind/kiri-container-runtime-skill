@@ -2,6 +2,10 @@
 
 `scripts/kiri_brief.py` returns one `stage`. Each stage has one goal, a fixed command order and a completion criterion. Do not skip to a later stage: an earlier stage is an unresolved blocker. Every command uses `docker --context kiri ...` unless the brief says otherwise.
 
+For project tasks rather than host stages — create, test, debug, optimize — use
+`references/agent-workflows.md` and `scripts/kiri_workflow.py`; the stage map
+below still applies to the engine.
+
 ## install_required
 
 Signals: no `kiri` binary. Goal: install from the URL discovered by `kiri_facts.py`.
